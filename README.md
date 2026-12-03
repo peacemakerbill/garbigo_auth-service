@@ -900,7 +900,7 @@ This project is suggested to be licensed under the MIT License — add a `LICENS
 
 ## Console, Postman and local wiring
 
-**Console.** Start the service and open <http://localhost:8080/console/>. It is a single static page (no build step, nothing to install) with ten themes, a live health check, an endpoint explorer built from this service's controllers and panels for the common tasks. Sign in with the account you created (or the seeded admin) and the console stores the token for every panel. Panels cover users, collectors, security events and collector applications.
+**Console.** Start the service and open <http://localhost:8080/console/>. It is a single static page (no build step, nothing to install) with ten themes, a live health check, an endpoint explorer built from this service's controllers and panels for the common tasks. Sign in with the account you created (or the seeded admin) and the console stores the token for every panel. Panels cover users, collectors, security events and collector applications. The page also simulates the sign in, sign up and account screens of the Flutter app, and a standalone copy is in `test-client/auth-console.html` for opening it without the service running.
 
 **Postman.** Import both files from [`postman/`](postman/): `garbigo-auth-service.postman_collection.json` and `garbigo-auth-local.postman_environment.json`. Fill in the blank credentials in the environment (they are blank on purpose and must never be committed).
 
