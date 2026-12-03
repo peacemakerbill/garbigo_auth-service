@@ -1,13 +1,13 @@
-//package com.garbigo.auth;
-//
-//import org.junit.jupiter.api.Test;
-//import org.springframework.boot.test.context.SpringBootTest;
-//
-//@SpringBootTest
-//class GarbigoAuthServiceApplicationTests {
-//
-//	@Test
-//	void contextLoads() {
-//	}
-//
-//}
+package com.garbigo.auth;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.boot.test.context.SpringBootTest;
+
+@SpringBootTest
+class GarbigoAuthServiceApplicationTests {
+
+	@Test
+	void contextLoads() {
+	}
+
+}
