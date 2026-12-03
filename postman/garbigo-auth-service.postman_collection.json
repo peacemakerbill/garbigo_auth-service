@@ -1,0 +1,3709 @@
+{
+  "info": {
+    "_postman_id": "06c18ad7-e706-4a94-a1a5-f95f7653e9ee",
+    "name": "garbigo-auth-service",
+    "description": "Every route of the Garbigo auth service (port 8080). Start with \"garbigo-auth / signin\"; its test script stores the token for the rest. Fill in your own email and password in the environment. Social sign-in needs a real provider token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "home",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}",
+              "host": [
+                "{{base_url}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "health-check",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/health",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "health"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "garbigo-auth",
+      "item": [
+        {
+          "name": "signin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Auto-save JWT token after successful signin",
+                  "",
+                  "pm.test(\"Signin Successful\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Token Received\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token).to.be.not.null;",
+                  "});",
+                  "",
+                  "// Automatically save token and refresh token to collection variables",
+                  "const responseData = pm.response.json();",
+                  "",
+                  "if (responseData.token) {",
+                  "    pm.collectionVariables.set(\"token\", responseData.token);",
+                  "    console.log(\"JWT Token saved successfully to variable: token\");",
+                  "}",
+                  "",
+                  "console.log(\"Signin completed - Variables updated\");",
+                  "const t = pm.response.headers.get('X-Device-Token');",
+                  "if (t) { pm.collectionVariables.set('device_token', t); }"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Token",
+                "value": "{{device_token}}",
+                "type": "text",
+                "disabled": true,
+                "description": "Send the saved device token from an earlier sign in so this device is recognised. Browsers send the gb_device cookie automatically."
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"client@example.com\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/signin",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "signin"
+              ]
+            },
+            "description": "Returns 200 with a token. On a new device the response also sets the gb_device cookie and an X-Device-Token header (saved here automatically). After repeated wrong passwords it returns 429 with a Retry-After header."
+          },
+          "response": []
+        },
+        {
+          "name": "signup",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"testuser123\",\n  \"firstName\": \"John\",\n  \"middleName\": \"K\",\n  \"lastName\": \"Doe\",\n  \"email\": \"staff@example.com\",\n  \"phoneNumber\": \"0712345679\",\n  \"homeAddress\": \"Nairobi, Kenya\",\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/signup",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "signup"
+              ]
+            },
+            "description": "No role field. Everyone signs up as a customer. If the address is on the admin lists, the admin role is granted when the email is verified. If hide-account-existence is on, a duplicate email returns the same success message."
+          },
+          "response": []
+        },
+        {
+          "name": "verify-email",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/verify?token={{verification_token}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "verify"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{verification_token}}"
+                }
+              ]
+            },
+            "description": "For an address on the admin list, the message tells the person to choose a new password with the emailed link."
+          },
+          "response": []
+        },
+        {
+          "name": "resend-verification-email",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"collector@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/resend-verification",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "resend-verification"
+              ]
+            },
+            "description": "Always returns 200 with: If that email belongs to an account that still needs verifying, we have sent a new link to it."
+          },
+          "response": []
+        },
+        {
+          "name": "request-password-reset",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"collector@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/reset-password/request",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password",
+                "request"
+              ]
+            },
+            "description": "Always returns 200 with: If an account exists for that email, we have sent a password reset link to it."
+          },
+          "response": []
+        },
+        {
+          "name": "confirm-password-reset",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"newPassword\": \"graham218\",\n  \"confirmPassword\": \"graham218\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/reset-password/confirm?token={{verification_token}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "reset-password",
+                "confirm"
+              ],
+              "query": [
+                {
+                  "key": "token",
+                  "value": "{{verification_token}}"
+                }
+              ]
+            },
+            "description": "Signs out every session of the account."
+          },
+          "response": []
+        },
+        {
+          "name": "change-password-while-loggedin",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"graham218\",\n  \"newPassword\": \"graham219\",\n  \"confirmPassword\": \"graham219\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/change-password",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "change-password"
+              ]
+            },
+            "description": "Signs out all other sessions. The current session stays active."
+          },
+          "response": []
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/logout",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ]
+            },
+            "description": "Ends this session and blocks the token."
+          },
+          "response": []
+        },
+        {
+          "name": "google-signin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Auto-save JWT token after successful signin",
+                  "",
+                  "pm.test(\"Signin Successful\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Token Received\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token).to.be.not.null;",
+                  "});",
+                  "",
+                  "// Automatically save token and refresh token to collection variables",
+                  "const responseData = pm.response.json();",
+                  "",
+                  "if (responseData.token) {",
+                  "    pm.collectionVariables.set(\"token\", responseData.token);",
+                  "    console.log(\"JWT Token saved successfully to variable: token\");",
+                  "}",
+                  "",
+                  "console.log(\"Signin completed - Variables updated\");",
+                  "const t = pm.response.headers.get('X-Device-Token');",
+                  "if (t) { pm.collectionVariables.set('device_token', t); }"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Token",
+                "value": "{{device_token}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"token\": \"{{google_id_token}}\"//<Google ID token from the client SDK>\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/social/google",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "social",
+                "google"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "facebook-signin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Auto-save JWT token after successful signin",
+                  "",
+                  "pm.test(\"Signin Successful\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Token Received\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token).to.be.not.null;",
+                  "});",
+                  "",
+                  "// Automatically save token and refresh token to collection variables",
+                  "const responseData = pm.response.json();",
+                  "",
+                  "if (responseData.token) {",
+                  "    pm.collectionVariables.set(\"token\", responseData.token);",
+                  "    console.log(\"JWT Token saved successfully to variable: token\");",
+                  "}",
+                  "",
+                  "console.log(\"Signin completed - Variables updated\");",
+                  "const t = pm.response.headers.get('X-Device-Token');",
+                  "if (t) { pm.collectionVariables.set('device_token', t); }"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Token",
+                "value": "{{device_token}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"token\": \"{{facebook_oath_token}}\"//<Facebook access token from the client SDK>\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/social/facebook",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "social",
+                "facebook"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "github-signin",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "// Auto-save JWT token after successful signin",
+                  "",
+                  "pm.test(\"Signin Successful\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Token Received\", function () {",
+                  "    const jsonData = pm.response.json();",
+                  "    pm.expect(jsonData.token).to.be.not.null;",
+                  "});",
+                  "",
+                  "// Automatically save token and refresh token to collection variables",
+                  "const responseData = pm.response.json();",
+                  "",
+                  "if (responseData.token) {",
+                  "    pm.collectionVariables.set(\"token\", responseData.token);",
+                  "    console.log(\"JWT Token saved successfully to variable: token\");",
+                  "}",
+                  "",
+                  "console.log(\"Signin completed - Variables updated\");",
+                  "const t = pm.response.headers.get('X-Device-Token');",
+                  "if (t) { pm.collectionVariables.set('device_token', t); }"
+                ],
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {}
+              }
+            }
+          ],
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "X-Device-Token",
+                "value": "{{device_token}}",
+                "type": "text",
+                "disabled": true
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"token\": \"{{github_oath_token}}\"//<the OAuth authorization code GitHub redirects back with \u2014 not an access token>\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/social/github",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "social",
+                "github"
+              ]
+            }
+          },
+          "response": []
+        }
+      ],
+      "description": "### **Garbigo API - Postman / Thunder Client Collection Overview**\n\n**Project:** Garbigo Waste Management Platform  \n**Version:** 1.0  \n**Base URL:** http://localhost:8080\n\nThis collection covers **Authentication** and **Social Features** (Follow, Like, Review).\n\n---\n\n### **Important Notes**\n\n- Most endpoints (except /verify) require Content-Type: application/json\n    \n- All Social endpoints and change-password require authentication:\n    \n    - **Header:** Authorization: Bearer {{token}}\n        \n- Replace {{token}} with the JWT token received after successful login.\n    \n- Use the two test users:\n    \n    - **Client:** collector@example.com\n        \n    - **Admin:** admin@example.com\n        \n\n---\n\n### **1\\. AUTHENTICATION ENDPOINTS**\n\n| # | Method | Endpoint | Description | Body / Params |\n| --- | --- | --- | --- | --- |\n| 1 | POST | /auth/signup | Register a new user | See payload below |\n| 2 | POST | /auth/signin | Login user | See payload below |\n| 3 | GET | /auth/verify | Verify email account | ?token=xxx |\n| 4 | POST | /auth/resend-verification | Resend verification email | Email only |\n| 5 | POST | /auth/reset-password/request | Request password reset | Email only |\n| 6 | POST | /auth/reset-password/confirm | Confirm password reset | Token in query + new password |\n| 7 | POST | /auth/change-password | Change password (logged in) | Old + New password |\n\n#### **Signup Payload**\n\nJSON\n\n```\n{\n  \"username\": \"testuser123\",\n  \"firstName\": \"John\",\n  \"middleName\": \"K\",\n  \"lastName\": \"Doe\",\n  \"email\": \"user@example.com\",\n  \"phoneNumber\": \"0712345678\",\n  \"homeAddress\": \"Nairobi, Kenya\",\n  \"password\": \"password123\"\n}\n\n ```\n\n#### **Signin Payload**\n\nJSON\n\n```\n{\n  \"email\": \"collector@example.com\",\n  \"password\": \"your_password\"\n}\n\n ```\n\n#### **Resend Verification**\n\nJSON\n\n```\n{ \"email\": \"user@example.com\" }\n\n ```\n\n#### **Request Password Reset**\n\nJSON\n\n```\n{ \"email\": \"collector@example.com\" }\n\n ```\n\n#### **Confirm Password Reset**\n\nJSON\n\n```\n{\n  \"newPassword\": \"newPass123\",\n  \"confirmPassword\": \"newPass123\"\n}\n\n ```\n\n_(URL: /auth/reset-password/confirm?token=RESET_TOKEN_HERE)_\n\n#### **Change Password**\n\nJSON\n\n```\n{\n  \"oldPassword\": \"currentPass123\",\n  \"newPassword\": \"newPass123\",\n  \"confirmPassword\": \"newPass123\"\n}\n\n ```\n\n---\n\n### **2\\. SOCIAL ENDPOINTS**\n\n| # | Method | Endpoint | Description |\n| --- | --- | --- | --- |\n| 1 | POST | /social/follow/{userId} | Follow a user |\n| 2 | DELETE | /social/follow/{userId} | Unfollow a user |\n| 3 | GET | /social/followers/{userId} | Get user's followers |\n| 4 | GET | /social/following/{userId} | Get users that user is following |\n| 5 | GET | /social/is-following/{userId} | Check if current user follows target |\n| 6 | POST | /social/like | Like a user or item |\n| 7 | DELETE | /social/like | Unlike a user or item |\n| 8 | GET | /social/is-liked | Check if liked |\n| 9 | POST | /social/review | Add a review |\n| 10 | PUT | /social/review/{reviewId} | Update a review |\n| 11 | DELETE | /social/review/{reviewId} | Delete a review |\n| 12 | GET | /social/reviews/{targetId} | Get all reviews for a target |\n| 13 | GET | /social/stats/{userId} | Get social stats (followers, likes, avg rating) |\n\n#### **Like / Unlike Payload**\n\nJSON\n\n```\n{\n  \"targetId\": \"69fe2b8138a9e8274f57f3c0\",\n  \"targetType\": \"USER\"\n}\n\n ```\n\n#### **Add Review Payload**\n\nJSON\n\n```\n{\n  \"targetId\": \"69fe2b8138a9e8274f57f3c0\",\n  \"targetType\": \"USER\",\n  \"rating\": 5,\n  \"comment\": \"Excellent service and very reliable!\"\n}\n\n ```\n\n#### **Update Review Payload**\n\nJSON\n\n```\n{\n  \"rating\": 4,\n  \"comment\": \"Updated comment: Good but delivery was slow.\"\n}\n\n ```\n\n---\n\n### **Useful Variables (Recommended)**\n\n- baseUrl \u2192 http://localhost:8080\n    \n- token \u2192 JWT token from login\n    \n- userId \u2192 69fe24563b386327122d3cb8\n    \n- adminId \u2192 69fe2b8138a9e8274f57f3c0\n    \n\n---\n\n**Workflow Recommendation:**\n\n1. **Login** \u2192 Copy token\n    \n2. **Follow** / **Like** / **Review** the admin user for testing\n    \n3. Use **Stats** and **Reviews** endpoints to verify"
+    },
+    {
+      "name": "garbigo-security",
+      "item": [
+        {
+          "name": "list-devices",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/devices",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "devices"
+              ]
+            },
+            "description": "Devices that signed in to your account. Saves the first id as device_id."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const first = Array.isArray(j) ? j[0] : null;",
+                  "if (first && first.id) { pm.collectionVariables.set('device_id', first.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "get-device",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/devices/{{device_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "devices",
+                "{{device_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "trust-device",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/devices/{{device_id}}/trust",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "devices",
+                "{{device_id}}",
+                "trust"
+              ]
+            },
+            "description": "Trusting a device needs your password. Trust only reduces alert emails.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"password\": \"password123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "untrust-device",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/devices/{{device_id}}/trust",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "devices",
+                "{{device_id}}",
+                "trust"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "remove-device",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/devices/{{device_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "devices",
+                "{{device_id}}"
+              ]
+            },
+            "description": "Forgets the device and ends its sessions."
+          },
+          "response": []
+        },
+        {
+          "name": "revoke-remembered-devices",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/devices/revoke-remembered",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "devices",
+                "revoke-remembered"
+              ]
+            },
+            "description": "Clears trust on every device."
+          },
+          "response": []
+        },
+        {
+          "name": "list-sessions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "sessions"
+              ]
+            },
+            "description": "Active sessions. Saves the first id as session_id."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "packages": {},
+                "requests": {},
+                "exec": [
+                  "const j = pm.response.json();",
+                  "const first = Array.isArray(j) ? j[0] : null;",
+                  "if (first && first.id) { pm.collectionVariables.set('session_id', first.id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "end-session",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/sessions/{{session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "sessions",
+                "{{session_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "end-other-sessions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/sessions/revoke-others",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "sessions",
+                "revoke-others"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "sign-in-activity",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/activity?limit=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "20"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "inspect-security-link",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/actions/inspect",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "actions",
+                "inspect"
+              ]
+            },
+            "description": "Public. Shows what the link in a security email is about. Does not use up the link.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{action_token}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "report-unauthorized-sign-in",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/actions/report-unauthorized",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "actions",
+                "report-unauthorized"
+              ]
+            },
+            "description": "Public. The this was not me action. Uses up the link, ends the sessions of that sign in and can send a password reset email.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{action_token}}\",\n  \"requestPasswordReset\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "admin-security-events",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/admin/events?userId={{user_id}}&page=0&size=50",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "admin",
+                "events"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "{{user_id}}"
+                },
+                {
+                  "key": "type",
+                  "value": "",
+                  "disabled": true
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "50"
+                }
+              ]
+            },
+            "description": "ADMIN only."
+          },
+          "response": []
+        },
+        {
+          "name": "admin-revoke-user-sessions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/security/admin/users/{{user_id}}/revoke-sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "security",
+                "admin",
+                "users",
+                "{{user_id}}",
+                "revoke-sessions"
+              ]
+            },
+            "description": "ADMIN only. Signs the user out everywhere."
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "garbigo-user-management",
+      "item": [
+        {
+          "name": "Get All Users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users?search=doe",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "doe"
+                },
+                {
+                  "key": "role",
+                  "value": "COLLECTOR",
+                  "disabled": true
+                },
+                {
+                  "key": "verified",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "active",
+                  "value": "true",
+                  "disabled": true
+                },
+                {
+                  "key": "archived",
+                  "value": "false",
+                  "disabled": true
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get All Collectors",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/collectors?search=bill&verified=true&active=true",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "collectors"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "bill"
+                },
+                {
+                  "key": "verified",
+                  "value": "true"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "internal-get-all-users",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": " {{internal_api_key}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/internal/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "create-new-user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"collector001\",\n  \"firstName\": \"Alex\",\n  \"lastName\": \"Mutua\",\n  \"email\": \"collector@example.com\",\n  \"phoneNumber\": \"0712345678\",\n  \"homeAddress\": \"Eastleigh, Nairobi\",\n  \"password\": \"password123\",\n  \"role\": \"CLIENT\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update-any-user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Bill\",\n  \"lastName\": \"Peacemaker Jr\",\n  \"phoneNumber\": \"0799999999\",\n  \"role\": \"COLLECTOR\",\n  \"email\": \"collector@example.com\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete-user",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "archive-user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/archive",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}",
+                "archive"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "unarchive-user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/unarchive",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}",
+                "unarchive"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "activate-user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/activate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}",
+                "activate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "deactivate-user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/deactivate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}",
+                "deactivate"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "verify-user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}",
+                "verify"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "unverify-user",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/{{user_id}}/unverify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "{{user_id}}",
+                "unverify"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "social",
+      "item": [
+        {
+          "name": "get-user-stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/stats/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "stats",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Who Reviewed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/reviewers/{{user_id}}?targetType=USER",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "reviewers",
+                "{{user_id}}"
+              ],
+              "query": [
+                {
+                  "key": "targetType",
+                  "value": "USER"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get User Reviews",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/reviews/{{user_id}}?targetType=USER",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "reviews",
+                "{{user_id}}"
+              ],
+              "query": [
+                {
+                  "key": "targetType",
+                  "value": "USER"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Who I Follow",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/following/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "following",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get all My Followers",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/followers/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "followers",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Users I Liked",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/liked-users",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "liked-users"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Who Liked a User",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/likes/{{user_id}}?targetType=USER",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "likes",
+                "{{user_id}}"
+              ],
+              "query": [
+                {
+                  "key": "targetType",
+                  "value": "USER"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "check-if-liked",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/is-liked?targetId={{user_id}}&targetType=USER",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "is-liked"
+              ],
+              "query": [
+                {
+                  "key": "targetId",
+                  "value": "{{user_id}}"
+                },
+                {
+                  "key": "targetType",
+                  "value": "USER"
+                }
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "check-if-following",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/is-following/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "is-following",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "delete-review",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/review/{{review_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "review",
+                "{{review_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update-review",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 4,\n  \"comment\": \"Good but can improve response time.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/social/review/{{review_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "review",
+                "{{review_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "add-review",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetId\": \"{{user_id}}\",\n  \"targetType\": \"USER\",\n  \"rating\": 5,\n  \"comment\": \"Great service and very professional, I will definitely call you agin!\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/social/review",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "review"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "unlike-user",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetId\": \"{{user_id}}\", //user id of the user being liked\n  \"targetType\": \"USER\" //Role of the user being unliked\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/social/like",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "like"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "like-user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetId\": \"{{user_id}}\", //user id of the user being liked\n  \"targetType\": \"USER\" //Role of the user being liked\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/social/like",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "like"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "unfollow-user",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/follow/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "follow",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "follow-user",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/follow/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "follow",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "location",
+      "item": [
+        {
+          "name": "get-current-live-location",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/live-location/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "live-location",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update-live-location",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"latitude\": 1.2921,\n  \"longitude\": 36.8219\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/live-location",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "live-location"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "profile",
+      "item": [
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/users/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Other Profile Summary",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/social/profile/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "social",
+                "profile",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Record Profile View",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile-views/{{viewed_user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile-views",
+                "{{viewed_user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get Other Profile View Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile-views/stats/{{user_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile-views",
+                "stats",
+                "{{user_id}}"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Get My Profile View Stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile-views/my-stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile-views",
+                "my-stats"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Who Viewed me",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile-views/who-viewed-me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile-views",
+                "who-viewed-me"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Who I Viewed",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              },
+              {
+                "key": "Content-Type",
+                "value": " application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/profile-views/who-i-viewed",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "profile-views",
+                "who-i-viewed"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update-own-profile-picture",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "profilePicture",
+                  "type": "file",
+                  "src": "postman-cloud:///1f0f2e99-4402-4960-bd9f-e2919d982ecd"
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/users/profile/picture",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "profile",
+                "picture"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "update-own-profile",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"firstName\": \"Bill\",\n  \"middleName\": \"Graham 3\",\n  \"lastName\": \"Peacemaker\",\n  \"phoneNumber\": \"0790613916\",\n  \"homeAddress\": \"Donholm Phase 5, Nairobi\",\n  \"wastePreferences\": \"Plastics, Electronics, Organic Waste\",\n  \"collectionSchedule\": \"Every Monday and Thursday\"\n  \n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/users/profile",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "users",
+                "profile"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Collector Applications",
+      "item": [
+        {
+          "name": "1. Get options",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/options",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "options"
+              ]
+            },
+            "description": "Lists the choices used in the form: countries, ID types, vehicle types, service types, capacity units, days and payout methods. Call it first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const options = pm.response.json();",
+                  "pm.test(\"Options lists are returned\", () => {",
+                  "    pm.expect(options.vehicleTypes).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(options.idTypes).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(options.serviceTypes).to.be.an(\"array\").that.is.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Get document requirements",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/requirements?vehicleType=PICKUP_TRUCK&serviceTypes=SEWAGE_EXHAUSTER&idType=PASSPORT",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "requirements"
+              ],
+              "query": [
+                {
+                  "key": "vehicleType",
+                  "value": "PICKUP_TRUCK"
+                },
+                {
+                  "key": "serviceTypes",
+                  "value": "SEWAGE_EXHAUSTER"
+                },
+                {
+                  "key": "idType",
+                  "value": "PASSPORT"
+                }
+              ]
+            },
+            "description": "Shows which documents are needed for the chosen vehicle type, service types and ID type. Change the query values to match the applicant."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const requirements = pm.response.json();",
+                  "pm.test(\"Requirements are returned\", () => {",
+                  "    pm.expect(requirements).to.be.an(\"array\").that.is.not.empty;",
+                  "    pm.expect(requirements[0]).to.have.property(\"type\");",
+                  "    pm.expect(requirements[0]).to.have.property(\"required\");",
+                  "});",
+                  "console.log(\"Required: \" + requirements.filter(r => r.required).map(r => r.type).join(\", \"));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Get my application",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me"
+              ]
+            },
+            "description": "Shows the current application, whether the user can apply, and any corrections from the last rejection. Saves application_id and document_id for the next requests."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const mine = pm.response.json();",
+                  "pm.test(\"Response says whether the user can apply\", () => {",
+                  "    pm.expect(mine).to.have.property(\"hasApplication\");",
+                  "    pm.expect(mine).to.have.property(\"canApply\");",
+                  "});",
+                  "if (mine.application) {",
+                  "    const app = mine.application;",
+                  "    pm.collectionVariables.set(\"application_id\", app.id);",
+                  "    const docs = app.documents || [];",
+                  "    if (docs.length) {",
+                  "        pm.collectionVariables.set(\"document_id\", docs[docs.length - 1].id);",
+                  "    }",
+                  "    console.log(app.referenceNumber + \" is \" + app.status.code + \" (attempt \" + app.attemptNumber + \"). \"",
+                  "        + \"Editable: \" + app.editable + \". Can submit: \" + app.canSubmit + \". Can reapply: \" + app.canReapply + \".\");",
+                  "    if (app.corrections && app.corrections.length) {",
+                  "        console.log(\"To correct: \" + app.corrections.join(\" | \"));",
+                  "    }",
+                  "    if (app.progress && app.progress.missing && app.progress.missing.length) {",
+                  "        console.log(\"Still missing: \" + app.progress.missing.join(\" | \"));",
+                  "    }",
+                  "} else {",
+                  "    console.log(mine.message);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Apply again after rejection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me/reapply",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me",
+                "reapply"
+              ]
+            },
+            "description": "Starts a new draft from the latest rejected or withdrawn application. Copies the details and the verified documents that have not expired. Fails with a clear message if a wait period or attempt limit applies, or if the rejection was final. Edit the draft with the next requests, then submit."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "pm.test(\"A new draft is created\", () => {",
+                  "    pm.expect(app.status.code).to.eql(\"DRAFT\");",
+                  "    pm.expect(app.attemptNumber).to.be.above(1);",
+                  "    pm.expect(app.previousReferenceNumber).to.be.a(\"string\");",
+                  "});",
+                  "pm.collectionVariables.set(\"application_id\", app.id);",
+                  "const docs = app.documents || [];",
+                  "if (docs.length) {",
+                  "    pm.collectionVariables.set(\"document_id\", docs[docs.length - 1].id);",
+                  "}",
+                  "console.log(\"New application \" + app.referenceNumber + \" started from \" + app.previousReferenceNumber",
+                  "    + \". Documents carried over: \" + docs.length + \".\");",
+                  "if (app.corrections && app.corrections.length) {",
+                  "    console.log(\"To correct: \" + app.corrections.join(\" | \"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Save my application (draft)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"countryCode\": \"KE\",\n    \"idType\": \"NATIONAL_ID\",\n    \"idNumber\": \"12345678\",\n    \"taxId\": \"A123456789B\",\n    \"dateOfBirth\": \"1994-03-21\",\n    \"alternatePhone\": \"+254722000111\",\n    \"region\": \"Nairobi\",\n    \"city\": \"Nairobi\",\n    \"postalCode\": \"00100\",\n    \"physicalAddress\": \"Pipeline Estate, Block C\",\n    \"timeZone\": \"Africa/Nairobi\",\n    \"serviceTypes\": [\"GENERAL_WASTE\", \"RECYCLABLES\"],\n    \"vehicleType\": \"PICKUP_TRUCK\",\n    \"vehicleRegistration\": \"KDA 123A\",\n    \"capacityValue\": 1200,\n    \"capacityUnit\": \"KILOGRAMS\",\n    \"serviceAreas\": [\"Embakasi\", \"Donholm\", \"Umoja\"],\n    \"maxTravelDistanceKm\": 25,\n    \"helpersCount\": 2,\n    \"availableDays\": [\"MONDAY\", \"TUESDAY\", \"WEDNESDAY\", \"THURSDAY\", \"FRIDAY\", \"SATURDAY\"],\n    \"shiftStart\": \"06:00\",\n    \"shiftEnd\": \"17:00\",\n    \"availableForEmergency\": true,\n    \"yearsOfExperience\": 4,\n    \"experienceSummary\": \"Four years collecting household waste in Embakasi.\",\n    \"languages\": [\"English\", \"Kiswahili\"],\n    \"motivation\": \"I want a steady, formal way to grow my business.\",\n    \"payoutMethod\": \"MOBILE_MONEY\",\n    \"payoutProvider\": \"M-Pesa\",\n    \"payoutAccountNumber\": \"0712345678\",\n    \"payoutAccountName\": \"John Wanjiku\",\n    \"emergencyContact\": { \"name\": \"Jane Wanjiku\", \"relationship\": \"Sister\", \"phone\": \"+254700111222\" },\n    \"references\": [ { \"name\": \"Peter Otieno\", \"relationship\": \"Estate chairman\", \"phone\": \"+254722333444\" } ],\n    \"acceptedTerms\": true,\n    \"consentToBackgroundCheck\": true,\n    \"confirmsInfoIsTrue\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me"
+              ]
+            },
+            "description": "Creates the draft on the first call and updates it after that. Send it as often as needed. The three declarations must be confirmed again on every new draft."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "pm.test(\"The application is still open for editing\", () => {",
+                  "    pm.expect([\"DRAFT\", \"MORE_INFO_NEEDED\"]).to.include(app.status.code);",
+                  "    pm.expect(app.editable).to.be.true;",
+                  "});",
+                  "pm.collectionVariables.set(\"application_id\", app.id);",
+                  "console.log(app.referenceNumber + \" saved. Progress: \" + app.progress.percent + \"%.\");",
+                  "if (app.progress.missing && app.progress.missing.length) {",
+                  "    console.log(\"Still missing: \" + app.progress.missing.join(\" | \"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Upload a document",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "type",
+                  "value": "ID_FRONT",
+                  "description": "ID_FRONT, ID_BACK, PASSPORT_PHOTO (JPG or PNG only), TAX_CERTIFICATE, GOOD_CONDUCT_CERTIFICATE, DRIVING_LICENCE, VEHICLE_REGISTRATION, INSURANCE_CERTIFICATE, WASTE_PERMIT, PROOF_OF_ADDRESS, OTHER.",
+                  "type": "text"
+                },
+                {
+                  "key": "file",
+                  "description": "PDF, JPG or PNG, up to 5 MB",
+                  "type": "file",
+                  "src": []
+                },
+                {
+                  "key": "documentNumber",
+                  "value": "DL-558812",
+                  "description": "Optional. Document number as printed.",
+                  "type": "text",
+                  "disabled": true
+                },
+                {
+                  "key": "expiryDate",
+                  "value": "2030-12-31",
+                  "description": "Optional. Format YYYY-MM-DD.",
+                  "type": "text",
+                  "disabled": true
+                }
+              ]
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me/documents",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me",
+                "documents"
+              ]
+            },
+            "description": "Pick a file in the file field and set the type. Uploading the same type again replaces the earlier file. documentNumber and expiryDate are optional and switched off by default, so tick them to send them. Saves document_id."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "const sent = pm.request.body.formdata.find(p => p.key === \"type\" && !p.disabled);",
+                  "const sentType = sent ? pm.variables.replaceIn(sent.value) : null;",
+                  "const docs = (app.documents || []).filter(d => !sentType || d.type === sentType);",
+                  "pm.test(\"The uploaded document is listed\", () => {",
+                  "    pm.expect(docs.length).to.be.above(0);",
+                  "});",
+                  "if (docs.length) {",
+                  "    docs.sort((a, b) => new Date(a.uploadedAt) - new Date(b.uploadedAt));",
+                  "    const latest = docs[docs.length - 1];",
+                  "    pm.collectionVariables.set(\"document_id\", latest.id);",
+                  "    console.log(latest.typeLabel + \" uploaded (\" + latest.sizeLabel + \"). Review status: \" + latest.reviewStatus + \".\");",
+                  "}",
+                  "if (app.progress && app.progress.missing && app.progress.missing.length) {",
+                  "    console.log(\"Still missing: \" + app.progress.missing.join(\" | \"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Open my document file",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me/documents/{{document_id}}/file",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me",
+                "documents",
+                "{{document_id}}",
+                "file"
+              ]
+            },
+            "description": "Opens the file for document_id. Only the owner can open it."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"A file is returned\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.be.ok;",
+                  "    pm.expect(pm.response.stream.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Delete my document",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me/documents/{{document_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me",
+                "documents",
+                "{{document_id}}"
+              ]
+            },
+            "description": "Removes the document in document_id. Only possible while the application is editable."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const removedId = pm.collectionVariables.get(\"document_id\");",
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "const docs = app.documents || [];",
+                  "pm.test(\"The document is gone\", () => {",
+                  "    pm.expect(docs.map(d => d.id)).to.not.include(removedId);",
+                  "});",
+                  "pm.collectionVariables.set(\"document_id\", docs.length ? docs[docs.length - 1].id : \"\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Submit my application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me/submit",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me",
+                "submit"
+              ]
+            },
+            "description": "Sends the application to staff. Fails with a list of what is missing if the form or the required documents are incomplete."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "pm.test(\"The application is submitted\", () => {",
+                  "    pm.expect(app.status.code).to.eql(\"SUBMITTED\");",
+                  "    pm.expect(app.editable).to.be.false;",
+                  "});",
+                  "pm.collectionVariables.set(\"application_id\", app.id);",
+                  "console.log(app.referenceNumber + \" submitted. A reviewer will pick it up soon.\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Get my application history",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me/history",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me",
+                "history"
+              ]
+            },
+            "description": "Lists every application this user has made, with the attempt number and status."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const history = pm.response.json();",
+                  "pm.test(\"History is a list\", () => pm.expect(history).to.be.an(\"array\"));",
+                  "history.forEach(h => console.log(\"Attempt \" + h.attemptNumber + \": \" + h.referenceNumber + \" is \" + h.status.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Withdraw my application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/me/withdraw",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "me",
+                "withdraw"
+              ]
+            },
+            "description": "Withdraws an application that is still with staff. The reason in the body is optional."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "pm.test(\"The application is withdrawn\", () => pm.expect(app.status.code).to.eql(\"WITHDRAWN\"));",
+                  "console.log(app.referenceNumber + \" withdrawn. The user can apply again with the Apply again request.\");"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"token\")) {",
+              "    console.warn(\"No token is saved yet. Sign in as the applicant first.\");",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code >= 400) {",
+              "    let message = \"\";",
+              "    try {",
+              "        const body = pm.response.json();",
+              "        message = body.message || body.error || JSON.stringify(body);",
+              "    } catch (e) {",
+              "        message = pm.response.text().slice(0, 300);",
+              "    }",
+              "    console.warn(\"Request failed with \" + pm.response.code + \": \" + message);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "description": "Applicant flow, in order. Sign in as the applicant first (garbigo-auth, signin). First application: save details, upload documents, submit. After a rejection: Apply again, fix what the email listed, upload replacements, submit. After a request for more information: edit the same application and submit again."
+    },
+    {
+      "name": "Collector Applications / Staff (ADMIN, OPERATIONS, FINANCE, SUPPORT)",
+      "item": [
+        {
+          "name": "1. Sign in as staff",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const body = pm.response.json();",
+                  "pm.test(\"A token is returned\", () => pm.expect(body.token).to.be.a(\"string\").and.not.empty);",
+                  "pm.collectionVariables.set(\"staff_token\", body.token);",
+                  "console.log(\"Staff token saved to staff_token.\");"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{staff_email}}\",\n  \"password\": \"{{staff_password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/auth/signin",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "signin"
+              ]
+            },
+            "description": "Signs in a staff member (ADMIN, OPERATIONS, FINANCE or SUPPORT) and saves the token as staff_token, so the applicant token in token stays untouched. Set staff_email and staff_password first."
+          },
+          "response": []
+        },
+        {
+          "name": "2. Get stats",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/stats",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "stats"
+              ]
+            },
+            "description": "Counts of applications by status, waiting time and the unassigned queue."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const stats = pm.response.json();",
+                  "pm.test(\"Counts are returned\", () => {",
+                  "    pm.expect(stats).to.have.property(\"total\");",
+                  "    pm.expect(stats).to.have.property(\"awaitingReview\");",
+                  "});",
+                  "console.log(\"Total: \" + stats.total + \". Awaiting review: \" + stats.awaitingReview + \". Unassigned: \" + stats.unassigned + \".\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Search applications",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications?status=SUBMITTED&unassigned=true&sortBy=submittedAt&direction=asc&page=0&size=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "SUBMITTED"
+                },
+                {
+                  "key": "unassigned",
+                  "value": "true"
+                },
+                {
+                  "key": "sortBy",
+                  "value": "submittedAt"
+                },
+                {
+                  "key": "direction",
+                  "value": "asc"
+                },
+                {
+                  "key": "page",
+                  "value": "0"
+                },
+                {
+                  "key": "size",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Filters and pages through applications. By default it lists submitted applications nobody has claimed. Sets application_id to the first result unless the current one is already in the list."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const page = pm.response.json();",
+                  "pm.test(\"A page of results is returned\", () => pm.expect(page.content).to.be.an(\"array\"));",
+                  "const current = pm.collectionVariables.get(\"application_id\");",
+                  "const ids = page.content.map(a => a.id);",
+                  "if (page.content.length && !ids.includes(current)) {",
+                  "    pm.collectionVariables.set(\"application_id\", page.content[0].id);",
+                  "    console.log(\"application_id set to \" + page.content[0].referenceNumber + \".\");",
+                  "} else if (ids.includes(current)) {",
+                  "    console.log(\"application_id already points to a result, so it was kept.\");",
+                  "} else {",
+                  "    console.log(\"No applications matched. Change the filters or submit one as the applicant.\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Get application (staff view)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}"
+              ]
+            },
+            "description": "Full view with documents, timeline, internal notes, allowed next statuses and blockers. Sets document_id to the first document waiting for review."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "pm.test(\"The staff view is returned\", () => {",
+                  "    pm.expect(app).to.have.property(\"allowedNextStatuses\");",
+                  "    pm.expect(app).to.have.property(\"documents\");",
+                  "});",
+                  "const docs = app.documents || [];",
+                  "const pending = docs.find(d => d.reviewStatus === \"PENDING\");",
+                  "const pick = pending || docs[docs.length - 1];",
+                  "if (pick) {",
+                  "    pm.collectionVariables.set(\"document_id\", pick.id);",
+                  "    console.log(\"document_id set to \" + pick.typeLabel + \" (\" + pick.reviewStatus + \").\");",
+                  "}",
+                  "console.log(app.referenceNumber + \" is \" + app.status.code + \". Next: \"",
+                  "    + app.allowedNextStatuses.map(s => s.code).join(\", \") + \". Can promote: \" + app.canPromote + \".\");",
+                  "if (app.blockers && app.blockers.length) {",
+                  "    console.log(\"Blockers: \" + app.blockers.join(\" | \"));",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Open document file (staff)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/documents/{{document_id}}/file",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "documents",
+                "{{document_id}}",
+                "file"
+              ]
+            },
+            "description": "Opens the file for document_id from the application in application_id."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"A file is returned\", () => {",
+                  "    pm.expect(pm.response.headers.get(\"Content-Type\")).to.be.ok;",
+                  "    pm.expect(pm.response.stream.length).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. Claim application",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/claim",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "claim"
+              ]
+            },
+            "description": "Assigns the application to the signed in staff member. The first claim of a submitted application moves it to In review."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "pm.test(\"The application is assigned\", () => pm.expect(app.assignedToId).to.be.a(\"string\").and.not.empty);",
+                  "console.log(app.referenceNumber + \" assigned to \" + app.assignedToName + \".\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. Review a document: verify",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"VERIFIED\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/documents/{{document_id}}/review",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "documents",
+                "{{document_id}}",
+                "review"
+              ]
+            },
+            "description": "Marks the document in document_id as verified. Send PENDING to undo a review. The first review of a submitted application moves it to In review automatically."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "const docId = pm.collectionVariables.get(\"document_id\");",
+                  "const doc = (app.documents || []).find(d => d.id === docId);",
+                  "let sentStatus = null;",
+                  "try { sentStatus = JSON.parse(pm.request.body.raw).status; } catch (e) {}",
+                  "pm.test(\"The document shows the new review status\", () => {",
+                  "    pm.expect(doc).to.be.an(\"object\");",
+                  "    if (sentStatus) { pm.expect(doc.reviewStatus).to.eql(sentStatus); }",
+                  "});",
+                  "console.log(\"Application is \" + app.status.code + \". All required documents verified: \" + app.allRequiredDocumentsVerified + \".\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. Review a document: reject",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"note\": \"The photo is cut off at the bottom. Please include the whole card.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/documents/{{document_id}}/review",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "documents",
+                "{{document_id}}",
+                "review"
+              ]
+            },
+            "description": "Rejects the document in document_id. A note of 5 or more characters is required. The applicant is told which document to replace, and it is added to the corrections list automatically."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "const docId = pm.collectionVariables.get(\"document_id\");",
+                  "const doc = (app.documents || []).find(d => d.id === docId);",
+                  "let sentStatus = null;",
+                  "try { sentStatus = JSON.parse(pm.request.body.raw).status; } catch (e) {}",
+                  "pm.test(\"The document shows the new review status\", () => {",
+                  "    pm.expect(doc).to.be.an(\"object\");",
+                  "    if (sentStatus) { pm.expect(doc.reviewStatus).to.eql(sentStatus); }",
+                  "});",
+                  "console.log(\"Application is \" + app.status.code + \". All required documents verified: \" + app.allRequiredDocumentsVerified + \".\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. Add internal note",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n    \"note\": \"Called the reference, Peter Otieno confirms the applicant.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/notes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "notes"
+              ]
+            },
+            "description": "Adds a note only staff can see. It never appears to the applicant."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "let sent = null;",
+                  "try { sent = JSON.parse(pm.request.body.raw).note; } catch (e) {}",
+                  "pm.test(\"The note is saved\", () => {",
+                  "    pm.expect(app.internalNotes).to.be.an(\"array\").that.is.not.empty;",
+                  "    if (sent) { pm.expect(app.internalNotes.map(n => n.note)).to.include(sent); }",
+                  "});",
+                  "console.log(\"Internal notes are never shown to the applicant.\");"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. Change status: ask for more information",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"MORE_INFO_NEEDED\",\n  \"note\": \"Your vehicle logbook is hard to read. Please upload a clearer copy.\",\n  \"corrections\": [\n    \"Upload a clearer copy of the vehicle logbook\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "status"
+              ]
+            },
+            "description": "Reopens the same application for editing. note is required. The applicant edits it and submits again, with no new draft."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "let sent = null;",
+                  "try { sent = JSON.parse(pm.request.body.raw); } catch (e) {}",
+                  "pm.test(\"The application moved to the requested status\", () => {",
+                  "    if (sent) { pm.expect(app.status.code).to.eql(sent.status); }",
+                  "});",
+                  "console.log(app.referenceNumber + \" is now \" + app.status.code + \".\");",
+                  "if (app.corrections && app.corrections.length) {",
+                  "    console.log(\"Corrections sent: \" + app.corrections.join(\" | \"));",
+                  "}",
+                  "if (app.status.code === \"REJECTED\") {",
+                  "    console.log(\"Reapply allowed: \" + app.reapplyAllowed + (app.reapplyAvailableAt ? \" from \" + app.reapplyAvailableAt : \"\") + \".\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. Change status: mark as verified",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"VERIFIED\",\n  \"note\": \"All documents checked.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "status"
+              ]
+            },
+            "description": "Use after every required document is verified. Only a verified application can be promoted."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "let sent = null;",
+                  "try { sent = JSON.parse(pm.request.body.raw); } catch (e) {}",
+                  "pm.test(\"The application moved to the requested status\", () => {",
+                  "    if (sent) { pm.expect(app.status.code).to.eql(sent.status); }",
+                  "});",
+                  "console.log(app.referenceNumber + \" is now \" + app.status.code + \".\");",
+                  "if (app.corrections && app.corrections.length) {",
+                  "    console.log(\"Corrections sent: \" + app.corrections.join(\" | \"));",
+                  "}",
+                  "if (app.status.code === \"REJECTED\") {",
+                  "    console.log(\"Reapply allowed: \" + app.reapplyAllowed + (app.reapplyAvailableAt ? \" from \" + app.reapplyAvailableAt : \"\") + \".\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. Change status: reject with corrections",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"REJECTED\",\n  \"note\": \"We could not verify your vehicle ownership.\",\n  \"corrections\": [\n    \"Upload a vehicle logbook that shows your name\",\n    \"Use a driving licence that is valid for at least 6 months\"\n  ],\n  \"allowReapply\": true,\n  \"internalNote\": \"Logbook was in another person's name.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "status"
+              ]
+            },
+            "description": "Rejects the application. note is required. corrections lists what the applicant must fix and is required when allowReapply is true. Set allowReapply to false for a final decision. internalNote stays with staff."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "let sent = null;",
+                  "try { sent = JSON.parse(pm.request.body.raw); } catch (e) {}",
+                  "pm.test(\"The application moved to the requested status\", () => {",
+                  "    if (sent) { pm.expect(app.status.code).to.eql(sent.status); }",
+                  "});",
+                  "console.log(app.referenceNumber + \" is now \" + app.status.code + \".\");",
+                  "if (app.corrections && app.corrections.length) {",
+                  "    console.log(\"Corrections sent: \" + app.corrections.join(\" | \"));",
+                  "}",
+                  "if (app.status.code === \"REJECTED\") {",
+                  "    console.log(\"Reapply allowed: \" + app.reapplyAllowed + (app.reapplyAvailableAt ? \" from \" + app.reapplyAvailableAt : \"\") + \".\");",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "13. Promote to collector (ADMIN only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{staff_token}}",
+                "type": "text"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"note\": \"Welcome to the team. Please keep your live location on while you work.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/collector-applications/{{application_id}}/promote",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "collector-applications",
+                "{{application_id}}",
+                "promote"
+              ]
+            },
+            "description": "ADMIN only. The body is optional. The application must be Verified first. The applicant's account becomes a COLLECTOR and they are emailed. Common 400 messages: Verify the application first; This account is already a collector account; This account is deactivated or archived."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status is 200\", () => pm.response.to.have.status(200));",
+                  "const app = pm.response.json();",
+                  "pm.test(\"The application is accepted\", () => pm.expect(app.status.code).to.eql(\"ACCEPTED\"));",
+                  "console.log(app.referenceNumber + \" accepted. The applicant is now a collector and has been emailed.\");"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (!pm.collectionVariables.get(\"staff_token\")) {",
+              "    console.warn(\"No staff_token is saved yet. Sign in as staff first.\");",
+              "}"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.response.code >= 400) {",
+              "    let message = \"\";",
+              "    try {",
+              "        const body = pm.response.json();",
+              "        message = body.message || body.error || JSON.stringify(body);",
+              "    } catch (e) {",
+              "        message = pm.response.text().slice(0, 300);",
+              "    }",
+              "    console.warn(\"Request failed with \" + pm.response.code + \": \" + message);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "description": "Staff flow, in order. Uses staff_token, so the applicant's token is not replaced. Set staff_email and staff_password, run Sign in as staff, then search, open the application, claim it, review each document, and finish with a status change or Promote."
+    },
+    {
+      "name": "Internal",
+      "item": [
+        {
+          "name": "Get user details by email",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "{{internal_api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/internal/users/{{email}}/details",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "users",
+                "{{email}}",
+                "details"
+              ]
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Validate email",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Internal-Api-Key",
+                "value": "{{internal_api_key}}",
+                "type": "text"
+              },
+              {
+                "key": "Accept",
+                "value": "application/json",
+                "type": "text"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/internal/users/validate-email/{{email}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "internal",
+                "users",
+                "validate-email",
+                "{{email}}"
+              ]
+            }
+          },
+          "response": []
+        }
+      ]
+    }
+  ],
+  "variable": [
+    {
+      "key": "action_token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "application_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "base_url",
+      "value": "http://localhost:8080",
+      "type": "default"
+    },
+    {
+      "key": "device_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "device_token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "document_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "email",
+      "value": "client@example.com",
+      "type": "default"
+    },
+    {
+      "key": "facebook_oath_token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "github_oath_token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "google_id_token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "internal_api_key",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "review_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "session_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "staff_email",
+      "value": "staff@example.com",
+      "type": "default"
+    },
+    {
+      "key": "staff_password",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "staff_token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "user_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "verification_token",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "viewed_user_id",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "password",
+      "value": "",
+      "type": "default"
+    },
+    {
+      "key": "INTERNAL_API_KEY",
+      "value": "",
+      "type": "default"
+    }
+  ]
+}
