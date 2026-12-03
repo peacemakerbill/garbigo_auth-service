@@ -15,13 +15,10 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
-import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
-import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
+import org.springframework.web.client.RestClient;
 
 import java.util.Collections;
 import java.util.List;
@@ -40,7 +37,7 @@ public class SocialAuthService {
 
     private final SocialAccountLinker linker;
     private final AuthService authService;
-    private final RestTemplate restTemplate = new RestTemplate();
+    private final RestClient restClient = RestClient.create();
 
     @Value("${google.client-id}")
     private String googleClientId;
@@ -98,14 +95,15 @@ public class SocialAuthService {
     public SignInResult facebookLogin(SocialLoginRequest request, ClientContext ctx) {
         try {
             String appAccessToken = facebookAppId + "|" + facebookAppSecret;
-            String debugUrl = "https://graph.facebook.com/debug_token?input_token="
-                    + request.getToken() + "&access_token=" + appAccessToken;
 
-            ResponseEntity<Map<String, Object>> response =
-                    restTemplate.exchange(debugUrl, HttpMethod.GET, null, JSON_OBJECT);
+            Map<String, Object> response = restClient.get()
+                    .uri("https://graph.facebook.com/debug_token?input_token={token}&access_token={appToken}",
+                            request.getToken(), appAccessToken)
+                    .retrieve()
+                    .body(JSON_OBJECT);
 
             @SuppressWarnings("unchecked")
-            Map<String, Object> data = (Map<String, Object>) response.getBody().get("data");
+            Map<String, Object> data = response != null ? (Map<String, Object>) response.get("data") : null;
 
             if (data == null || !Boolean.TRUE.equals(data.get("is_valid"))) {
                 throw new CustomException("We couldn't verify your Facebook account. Please try signing in again.");
@@ -117,12 +115,14 @@ public class SocialAuthService {
             }
 
             String userId = (String) data.get("user_id");
-            String userInfoUrl = "https://graph.facebook.com/" + userId +
-                    "?fields=id,name,email&access_token=" + request.getToken();
-
-            ResponseEntity<Map<String, Object>> userResponse =
-                    restTemplate.exchange(userInfoUrl, HttpMethod.GET, null, JSON_OBJECT);
-            Map<String, Object> userInfo = userResponse.getBody();
+            Map<String, Object> userInfo = restClient.get()
+                    .uri("https://graph.facebook.com/{userId}?fields=id,name,email&access_token={token}",
+                            userId, request.getToken())
+                    .retrieve()
+                    .body(JSON_OBJECT);
+            if (userInfo == null) {
+                throw new CustomException("We couldn't retrieve your Facebook profile. Please try again.");
+            }
 
             String email = EmailAddresses.normalize((String) userInfo.get("email"));
             String name = (String) userInfo.get("name");
@@ -146,15 +146,11 @@ public class SocialAuthService {
         try {
             String accessToken = exchangeGithubCodeForToken(request.getToken());
 
-            HttpHeaders profileHeaders = new HttpHeaders();
-            profileHeaders.setBearerAuth(accessToken);
-            profileHeaders.set(HttpHeaders.ACCEPT, "application/vnd.github+json");
-
-            ResponseEntity<Map<String, Object>> profileResponse = restTemplate.exchange(
-                    "https://api.github.com/user", HttpMethod.GET,
-                    new HttpEntity<>(profileHeaders), JSON_OBJECT);
-
-            Map<String, Object> profile = profileResponse.getBody();
+            Map<String, Object> profile = restClient.get()
+                    .uri("https://api.github.com/user")
+                    .headers(headers -> githubHeaders(headers, accessToken))
+                    .retrieve()
+                    .body(JSON_OBJECT);
             if (profile == null) {
                 throw new CustomException("We couldn't retrieve your GitHub profile. Please try again.");
             }
@@ -162,7 +158,7 @@ public class SocialAuthService {
             String name = (String) profile.get("name");
             String login = (String) profile.get("login");
 
-            String email = fetchPrimaryGithubEmail(profileHeaders);
+            String email = fetchPrimaryGithubEmail(accessToken);
             boolean confirmed = email != null;
             if (email == null) {
                 email = (String) profile.get("email");
@@ -189,22 +185,25 @@ public class SocialAuthService {
         return authService.finishSignIn(user, identity.provider(), ctx);
     }
 
-    private String exchangeGithubCodeForToken(String code) {
-        HttpHeaders headers = new HttpHeaders();
-        headers.setContentType(MediaType.APPLICATION_JSON);
-        headers.setAccept(List.of(MediaType.APPLICATION_JSON));
+    private static void githubHeaders(HttpHeaders headers, String accessToken) {
+        headers.setBearerAuth(accessToken);
+        headers.set(HttpHeaders.ACCEPT, "application/vnd.github+json");
+    }
 
+    private String exchangeGithubCodeForToken(String code) {
         Map<String, String> body = Map.of(
                 "client_id", githubClientId,
                 "client_secret", githubClientSecret,
                 "code", code
         );
 
-        ResponseEntity<Map<String, Object>> tokenResponse = restTemplate.exchange(
-                "https://github.com/login/oauth/access_token", HttpMethod.POST,
-                new HttpEntity<>(body, headers), JSON_OBJECT);
-
-        Map<String, Object> tokenBody = tokenResponse.getBody();
+        Map<String, Object> tokenBody = restClient.post()
+                .uri("https://github.com/login/oauth/access_token")
+                .contentType(MediaType.APPLICATION_JSON)
+                .accept(MediaType.APPLICATION_JSON)
+                .body(body)
+                .retrieve()
+                .body(JSON_OBJECT);
         String accessToken = tokenBody != null ? (String) tokenBody.get("access_token") : null;
 
         if (accessToken == null) {
@@ -215,13 +214,13 @@ public class SocialAuthService {
         return accessToken;
     }
 
-    private String fetchPrimaryGithubEmail(HttpHeaders headers) {
+    private String fetchPrimaryGithubEmail(String accessToken) {
         try {
-            ResponseEntity<List<Map<String, Object>>> emailsResponse = restTemplate.exchange(
-                    "https://api.github.com/user/emails", HttpMethod.GET,
-                    new HttpEntity<>(headers), JSON_ARRAY);
-
-            List<Map<String, Object>> emails = emailsResponse.getBody();
+            List<Map<String, Object>> emails = restClient.get()
+                    .uri("https://api.github.com/user/emails")
+                    .headers(headers -> githubHeaders(headers, accessToken))
+                    .retrieve()
+                    .body(JSON_ARRAY);
             if (emails == null) {
                 return null;
             }
