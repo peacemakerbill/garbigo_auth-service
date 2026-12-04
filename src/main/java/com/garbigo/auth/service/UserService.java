@@ -1,17 +1,25 @@
 package com.garbigo.auth.service;
 
 import com.cloudinary.Cloudinary;
+import com.garbigo.auth.dto.AdminOverviewDtos;
+import com.garbigo.auth.dto.AdminUserDtos;
 import com.garbigo.auth.dto.InternalUserDto;
 import com.garbigo.auth.dto.ProfileUpdateDto;
 import com.garbigo.auth.dto.ProfileUpdateRequest;
 import com.garbigo.auth.dto.UserDto;
 import com.garbigo.auth.enums.SecurityEventType;
+import com.garbigo.auth.enums.SessionRevokeReason;
 import com.garbigo.auth.exception.CustomException;
 import com.garbigo.auth.enums.Role;
 import com.garbigo.auth.model.User;
+import com.garbigo.auth.model.SecurityEvent;
+import com.garbigo.auth.model.UserSession;
+import com.garbigo.auth.repository.SecurityEventRepository;
 import com.garbigo.auth.repository.UserRepository;
 import com.garbigo.auth.util.EmailAddresses;
 import org.modelmapper.ModelMapper;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -21,7 +29,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 @Service
@@ -35,11 +45,14 @@ public class UserService {
     private final AdminRoleService adminRoleService;
     private final SecurityAuditService audit;
     private final ProfilePictureService profilePictures;
+    private final SessionService sessionService;
+    private final SecurityEventRepository securityEvents;
 
     public UserService(UserRepository userRepository, Cloudinary cloudinary,
                        PasswordEncoder passwordEncoder, AuthService authService, ModelMapper modelMapper,
                        MongoTemplate mongoTemplate, AdminRoleService adminRoleService, SecurityAuditService audit,
-                       ProfilePictureService profilePictures) {
+                       ProfilePictureService profilePictures, SessionService sessionService,
+                       SecurityEventRepository securityEvents) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authService = authService;
@@ -48,6 +61,8 @@ public class UserService {
         this.adminRoleService = adminRoleService;
         this.audit = audit;
         this.profilePictures = profilePictures;
+        this.sessionService = sessionService;
+        this.securityEvents = securityEvents;
     }
 
     public UserDto getCurrentUserDto(String userId) {
@@ -238,7 +253,9 @@ public class UserService {
             }
         }
 
+        sessionService.revokeAll(id, SessionRevokeReason.REVOKED_BY_ADMIN);
         userRepository.deleteById(id);
+        audit.record(SecurityEventType.USER_STATE_CHANGED, id, currentUser.getId(), "action=delete");
     }
 
     public void archiveUser(String id) {
@@ -254,6 +271,8 @@ public class UserService {
 
         user.setArchived(true);
         userRepository.save(user);
+        sessionService.revokeAll(id, SessionRevokeReason.REVOKED_BY_ADMIN);
+        recordChange(user, "archive");
     }
 
     public void unarchiveUser(String id) {
@@ -268,6 +287,7 @@ public class UserService {
 
         user.setArchived(false);
         userRepository.save(user);
+        recordChange(user, "unarchive");
     }
 
     public void activateUser(String id) {
@@ -282,6 +302,7 @@ public class UserService {
 
         user.setActive(true);
         userRepository.save(user);
+        recordChange(user, "activate");
     }
 
     public void deactivateUser(String id) {
@@ -297,6 +318,8 @@ public class UserService {
 
         user.setActive(false);
         userRepository.save(user);
+        sessionService.revokeAll(id, SessionRevokeReason.REVOKED_BY_ADMIN);
+        recordChange(user, "deactivate");
     }
 
     public void verifyUser(String id) {
@@ -311,6 +334,7 @@ public class UserService {
 
         user.setVerified(true);
         userRepository.save(user);
+        recordChange(user, "verify");
     }
 
     public void unverifyUser(String id) {
@@ -326,6 +350,8 @@ public class UserService {
 
         user.setVerified(false);
         userRepository.save(user);
+        sessionService.revokeAll(id, SessionRevokeReason.REVOKED_BY_ADMIN);
+        recordChange(user, "unverify");
     }
 
     private void applyEmailChange(User user, String requested) {
@@ -346,6 +372,71 @@ public class UserService {
         if (previousEmail != null && user.getEmail() != null && !previousEmail.equals(user.getEmail())) {
             authService.afterEmailChange(user, previousEmail);
         }
+    }
+
+    private void recordChange(User target, String action) {
+        audit.record(SecurityEventType.USER_STATE_CHANGED, target.getId(), getCurrentUser().getId(), "action=" + action);
+    }
+
+    private static final int BULK_LIMIT = 200;
+
+    /** Applies one action to many accounts. One account failing never stops the others. */
+    public AdminUserDtos.BulkResult bulk(String action, List<String> ids) {
+        if (action == null || action.isBlank()) {
+            throw new CustomException("Choose what to do with the selected accounts.");
+        }
+        if (ids == null || ids.isEmpty()) {
+            throw new CustomException("Select at least one account.");
+        }
+        List<String> unique = new ArrayList<>(new LinkedHashSet<>(ids));
+        if (unique.size() > BULK_LIMIT) {
+            throw new CustomException("Select at most " + BULK_LIMIT + " accounts at a time.");
+        }
+        String normalized = action.trim().toLowerCase();
+        List<AdminUserDtos.BulkOutcome> outcomes = new ArrayList<>();
+        int succeeded = 0;
+        for (String id : unique) {
+            try {
+                switch (normalized) {
+                    case "activate" -> activateUser(id);
+                    case "deactivate" -> deactivateUser(id);
+                    case "verify" -> verifyUser(id);
+                    case "unverify" -> unverifyUser(id);
+                    case "archive" -> archiveUser(id);
+                    case "unarchive" -> unarchiveUser(id);
+                    default -> throw new CustomException("That action isn't available.");
+                }
+                outcomes.add(new AdminUserDtos.BulkOutcome(id, true, "Done"));
+                succeeded++;
+            } catch (CustomException e) {
+                outcomes.add(new AdminUserDtos.BulkOutcome(id, false, e.getMessage()));
+            }
+        }
+        return new AdminUserDtos.BulkResult(normalized, succeeded, outcomes.size() - succeeded, outcomes);
+    }
+
+    /** The account with its live sessions and the latest security events about it. */
+    public AdminUserDtos.UserDetail getUserDetail(String id) {
+        User user = userRepository.findById(id)
+                .orElseThrow(() -> new CustomException("We couldn't find that user."));
+        List<UserSession> live = sessionService.listActive(id);
+        List<AdminUserDtos.SessionInfo> sessions = live.stream()
+                .limit(10)
+                .map(s -> new AdminUserDtos.SessionInfo(s.getId(), s.getDeviceLabel(), s.getIp(), s.getLocation(),
+                        s.getSignInMethod(), s.getCreatedAt(), s.getLastSeenAt()))
+                .collect(Collectors.toList());
+        List<AdminOverviewDtos.RecentEvent> events = securityEvents
+                .findByUserId(id, PageRequest.of(0, 15, Sort.by(Sort.Direction.DESC, "occurredAt")))
+                .getContent().stream()
+                .map(this::toRecentEvent)
+                .collect(Collectors.toList());
+        return new AdminUserDtos.UserDetail(modelMapper.map(user, UserDto.class), live.size(),
+                live.isEmpty() ? null : live.get(0).getLastSeenAt(), sessions, events);
+    }
+
+    private AdminOverviewDtos.RecentEvent toRecentEvent(SecurityEvent e) {
+        return new AdminOverviewDtos.RecentEvent(e.getId(), e.getType() == null ? null : e.getType().name(),
+                e.getUserId(), e.getActorId(), e.getIp(), e.getDetail(), e.getOccurredAt());
     }
 
     private void preventSelfModification(String targetId, String action) {
@@ -379,11 +470,18 @@ public class UserService {
         List<Criteria> criteriaList = new ArrayList<>();
 
         if (search != null && !search.isBlank()) {
-            criteriaList.add(new Criteria().orOperator(
-                    Criteria.where("email").regex(search, "i"),
-                    Criteria.where("firstName").regex(search, "i"),
-                    Criteria.where("lastName").regex(search, "i")
-            ));
+            // Every word has to match something, so "jane doe" finds Jane Doe but not every Jane.
+            for (String word : search.trim().split("\\s+")) {
+                String pattern = Pattern.quote(word);
+                criteriaList.add(new Criteria().orOperator(
+                        Criteria.where("email").regex(pattern, "i"),
+                        Criteria.where("username").regex(pattern, "i"),
+                        Criteria.where("phoneNumber").regex(pattern, "i"),
+                        Criteria.where("firstName").regex(pattern, "i"),
+                        Criteria.where("middleName").regex(pattern, "i"),
+                        Criteria.where("lastName").regex(pattern, "i")
+                ));
+            }
         }
         if (role != null) {
             criteriaList.add(Criteria.where("role").is(role));
@@ -402,6 +500,7 @@ public class UserService {
         if (!criteriaList.isEmpty()) {
             query.addCriteria(new Criteria().andOperator(criteriaList.toArray(new Criteria[0])));
         }
+        query.with(Sort.by(Sort.Direction.DESC, "createdAt"));
 
         return mongoTemplate.find(query, User.class).stream()
                 .map(u -> modelMapper.map(u, UserDto.class))

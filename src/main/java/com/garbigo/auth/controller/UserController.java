@@ -1,5 +1,6 @@
 package com.garbigo.auth.controller;
 
+import com.garbigo.auth.dto.AdminUserDtos;
 import com.garbigo.auth.dto.LiveLocationResponseDto;
 import com.garbigo.auth.dto.MessageResponse;
 import com.garbigo.auth.dto.ProfileUpdateDto;
@@ -196,6 +197,18 @@ public class UserController {
             @RequestParam(required = false) Boolean active,
             @RequestParam(required = false) Boolean archived) {
         return ResponseEntity.ok(userService.getAllUsers(search, role, verified, active, archived));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/{id}")
+    public ResponseEntity<AdminUserDtos.UserDetail> getUserDetail(@PathVariable String id) {
+        return ResponseEntity.ok(userService.getUserDetail(id));
+    }
+
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping("/bulk")
+    public ResponseEntity<AdminUserDtos.BulkResult> bulk(@RequestBody AdminUserDtos.BulkRequest request) {
+        return ResponseEntity.ok(userService.bulk(request.action(), request.ids()));
     }
 
     @PreAuthorize("hasRole('ADMIN')")
