@@ -432,6 +432,8 @@ All endpoints are prefixed with the service's base URL.
 | GET / POST | `/users` | ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) | List / create users |
 | PUT / DELETE | `/users/{id}` | ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) | Update / delete a user |
 | PUT | `/users/{id}/archive`, `/unarchive`, `/activate`, `/deactivate`, `/verify`, `/unverify` | ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) | Account status controls |
+| GET | `/users/admin/overview` | ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) | Counts for the admin command centre: accounts by role and state, joins per day, collector applications by status |
+| GET | `/security/admin/summary` | ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) | Sign-ins and failures, risk levels, active sessions, trusted devices, events by kind and the latest security events |
 
 **Social**  -  `/social`
 
@@ -491,6 +493,7 @@ Request and response examples for every endpoint are in [docs/COLLECTOR_APPLICAT
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | GET | `/internal/users` | ![Internal](https://img.shields.io/badge/-Internal-2196F3?style=flat-square) | Full user data (everything except the password hash) for other microservices building a local read model |
+| GET | `/internal/live-locations` | ![Internal](https://img.shields.io/badge/-Internal-2196F3?style=flat-square) | Every live position shared in the last two hours, with its age in seconds, for the admin live map |
 
 `Internal` endpoints authenticate exclusively via an `X-Internal-Api-Key` header matching the shared `INTERNAL_API_KEY` secret  -  not a user's JWT, and not gated by any business role, even `ADMIN`. See [Security Highlights](#security-highlights).
 

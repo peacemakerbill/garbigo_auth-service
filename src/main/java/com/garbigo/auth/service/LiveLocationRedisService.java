@@ -1,11 +1,16 @@
 package com.garbigo.auth.service;
 
+import com.garbigo.auth.dto.LiveLocationPointDto;
 import com.garbigo.auth.model.LiveLocation;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.TimeUnit;
 
 @Service
 public class LiveLocationRedisService {
@@ -26,14 +31,14 @@ public class LiveLocationRedisService {
         // We intentionally don't set id and timestamp here for Redis
 
         String key = LIVE_LOCATION_PREFIX + userId;
-        System.out.println("Saving to Redis → Key: " + key);
+        System.out.println("Saving to Redis - Key: " + key);
 
         redisTemplate.opsForValue().set(key, location, TTL);
     }
 
     public LiveLocation getCurrentLocation(String userId) {
         String key = LIVE_LOCATION_PREFIX + userId;
-        System.out.println("Fetching from Redis → Key: " + key);
+        System.out.println("Fetching from Redis - Key: " + key);
 
         Object obj = redisTemplate.opsForValue().get(key);
 
@@ -72,6 +77,46 @@ public class LiveLocationRedisService {
             return (LiveLocation) obj;
         }
 
+        return null;
+    }
+
+    /**
+     * Every live position at once, for the admin live map (GET /internal/live-locations). The age is the two hour
+     * lifetime minus what is left of the key, because the stored timestamp cannot be trusted. Reads quietly, since
+     * the map asks every few seconds.
+     */
+    public List<LiveLocationPointDto> allLive() {
+        List<LiveLocationPointDto> points = new ArrayList<>();
+        Set<String> keys = redisTemplate.keys(LIVE_LOCATION_PREFIX + "*");
+        if (keys == null) {
+            return points;
+        }
+        for (String key : keys) {
+            Object obj = redisTemplate.opsForValue().get(key);
+            Double[] position = positionOf(obj);
+            if (position == null) {
+                continue;
+            }
+            Long left = redisTemplate.getExpire(key, TimeUnit.SECONDS);
+            long age = left == null || left < 0 ? 0 : Math.max(0, TTL.toSeconds() - left);
+            points.add(new LiveLocationPointDto(key.substring(LIVE_LOCATION_PREFIX.length()), position[0], position[1], age));
+        }
+        return points;
+    }
+
+    private static Double[] positionOf(Object obj) {
+        try {
+            if (obj instanceof LiveLocation location) {
+                return new Double[] {location.getLatitude(), location.getLongitude()};
+            }
+            if (obj instanceof Map<?, ?> map && map.get("latitude") != null && map.get("longitude") != null) {
+                return new Double[] {
+                        Double.parseDouble(map.get("latitude").toString()),
+                        Double.parseDouble(map.get("longitude").toString())};
+            }
+        } catch (NumberFormatException ignored) {
+            // A damaged entry is skipped rather than failing the whole map.
+        }
         return null;
     }
 }
