@@ -41,7 +41,7 @@ public class ProfilePictureService {
 
     private static final Logger log = LoggerFactory.getLogger(ProfilePictureService.class);
     private static final Pattern SAFE_ID = Pattern.compile("[A-Za-z0-9]{1,64}");
-    private static final Pattern PICTURE_NAME = Pattern.compile("[a-f0-9]{32}\\.jpg");
+    private static final Pattern PICTURE_NAME = Pattern.compile("(cover-)?[a-f0-9]{32}\\.jpg");
     private static final long MAX_PIXELS = 50_000_000L;
 
     private final DiskStorageService storage;
@@ -106,6 +106,53 @@ public class ProfilePictureService {
         return url;
     }
 
+    /**
+     * Saves a cover photo, the wide picture across the top of a profile. It goes through the same checks as a profile
+     * picture, but may be larger. The previous cover is removed. The user is updated in memory; the caller saves it.
+     */
+    public String storeCover(User user, MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new CustomException("Please choose a picture for your cover.");
+        }
+        if (!SAFE_ID.matcher(user.getId()).matches()) {
+            throw new CustomException("We couldn't save your cover photo. Please try again.");
+        }
+        long limit = Math.max(1, maxMb) * 1024L * 1024L;
+        if (file.getSize() > limit) {
+            throw new CustomException("That picture is too large. Please choose one smaller than " + Math.max(1, maxMb) + " MB.");
+        }
+        byte[] bytes;
+        try {
+            bytes = file.getBytes();
+        } catch (IOException e) {
+            throw new CustomException("We couldn't read that picture. Please try again.");
+        }
+        byte[] jpeg = normalise(bytes, 1800);
+
+        String name = "cover-" + HexFormat.of().formatHex(randomBytes()) + ".jpg";
+        DiskStorageService.StoredFile stored = storage.upload(folder + "/" + user.getId(), name, jpeg);
+
+        String previous = user.getCoverPhotoKey();
+        user.setCoverPhotoKey(stored.path());
+        String url = baseUrl() + "/media/profile/" + user.getId() + "/" + name;
+        user.setCoverPhotoUrl(url);
+        if (previous != null && !previous.equals(stored.path())) {
+            storage.deleteQuietly(previous);
+        }
+        log.info("COVER PHOTO: saved for user {} ({} KB)", user.getId(), Math.max(1, jpeg.length / 1024));
+        return url;
+    }
+
+    /** Removes the stored cover photo, if this user has one of ours. */
+    public void removeCover(User user) {
+        String key = user.getCoverPhotoKey();
+        if (key != null) {
+            storage.deleteQuietly(key);
+        }
+        user.setCoverPhotoKey(null);
+        user.setCoverPhotoUrl(null);
+    }
+
     /** Removes the stored picture, if this user has one of ours. */
     public void remove(User user) {
         String key = user.getProfilePictureKey();
@@ -143,6 +190,10 @@ public class ProfilePictureService {
 
     /** Decodes, flattens, shrinks and re-encodes as JPEG. Throws a plain message when it is not a usable picture. */
     private byte[] normalise(byte[] bytes) {
+        return normalise(bytes, maxEdge);
+    }
+
+    private byte[] normalise(byte[] bytes, int edge) {
         if (!looksLikeImage(bytes)) {
             throw new CustomException("Please upload a JPG or PNG picture. If your phone saved the photo in HEIC format, "
                     + "change the camera setting to 'Most compatible' and take the photo again.");
@@ -150,7 +201,7 @@ public class ProfilePictureService {
         BufferedImage source = decode(bytes);
         int w = source.getWidth();
         int h = source.getHeight();
-        double scale = Math.min(1.0, (double) Math.max(256, maxEdge) / Math.max(w, h));
+        double scale = Math.min(1.0, (double) Math.max(256, edge) / Math.max(w, h));
         int tw = Math.max(1, (int) Math.round(w * scale));
         int th = Math.max(1, (int) Math.round(h * scale));
 

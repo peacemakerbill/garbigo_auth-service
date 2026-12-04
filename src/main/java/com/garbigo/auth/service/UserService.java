@@ -111,6 +111,39 @@ public class UserService {
         return modelMapper.map(user, UserDto.class);
     }
 
+    /** Sets the signed in person's cover photo from an uploaded image. */
+    public UserDto updateCoverPhoto(org.springframework.web.multipart.MultipartFile file) {
+        User user = getCurrentUser();
+        if (file == null || file.isEmpty()) {
+            throw new CustomException("Please choose a picture for your cover.");
+        }
+        String contentType = file.getContentType();
+        if (contentType != null && !contentType.startsWith("image/")) {
+            throw new CustomException("Please upload an image file for your cover photo.");
+        }
+        try {
+            if (profilePictures.available()) {
+                profilePictures.storeCover(user, file);
+            } else {
+                user.setCoverPhotoUrl(authService.uploadProfilePicture(file));
+            }
+        } catch (CustomException e) {
+            throw e;
+        } catch (Exception e) {
+            throw new CustomException("We couldn't upload your cover photo. Please try again.");
+        }
+        userRepository.save(user);
+        return modelMapper.map(user, UserDto.class);
+    }
+
+    /** Takes the cover photo off the signed in person's profile. */
+    public UserDto removeCoverPhoto() {
+        User user = getCurrentUser();
+        profilePictures.removeCover(user);
+        userRepository.save(user);
+        return modelMapper.map(user, UserDto.class);
+    }
+
     private void updateUserFields(User user, Object request) {
         if (request instanceof ProfileUpdateDto dto) {
             updateFromDto(user, dto);

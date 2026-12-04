@@ -1,13 +1,17 @@
 package com.garbigo.auth.controller;
 
+import com.garbigo.auth.enums.Role;
 import com.garbigo.auth.repository.UserRepository;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -37,6 +41,31 @@ public class InternalUserLookupController {
                     return ResponseEntity.ok(body);
                 })
                 .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /**
+     * The people who hold any of the given roles, as id, email and role. The wallet service uses this to find staff
+     * accounts, which are not allowed to hold a wallet. Unknown role names are ignored.
+     */
+    @GetMapping("/by-roles")
+    public List<Map<String, Object>> byRoles(@RequestParam("roles") List<String> roles) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        for (String name : roles) {
+            Role role;
+            try {
+                role = Role.valueOf(name.trim().toUpperCase());
+            } catch (IllegalArgumentException e) {
+                continue;
+            }
+            userRepository.findByRole(role).forEach(u -> {
+                Map<String, Object> row = new LinkedHashMap<>();
+                row.put("id", u.getId());
+                row.put("email", u.getEmail());
+                row.put("role", u.getRole());
+                out.add(row);
+            });
+        }
+        return out;
     }
 
     @GetMapping("/validate-email/{email}")

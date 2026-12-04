@@ -9,7 +9,7 @@ import java.time.LocalDateTime;
 @Data
 @JsonPropertyOrder({
         "id", "username", "firstName", "middleName", "lastName",
-        "email", "phoneNumber", "homeAddress", "profilePictureUrl",
+        "email", "phoneNumber", "homeAddress", "profilePictureUrl", "coverPhotoUrl",
         "role", "wastePreferences", "collectionSchedule",
         "verified", "active", "archived", "createdAt", "updatedAt"
 })
@@ -23,6 +23,7 @@ public class UserDto {
     private String phoneNumber;
     private String homeAddress;
     private String profilePictureUrl;
+    private String coverPhotoUrl;
     private Role role;
     private String wastePreferences;
     private String collectionSchedule;

@@ -176,7 +176,8 @@ public class ProfileViewService {
                 user.getPhoneNumber(),
                 user.getRole() != null ? user.getRole().name() : "CLIENT",
                 user.isActive(),
-                null
+                null,
+                user.getCoverPhotoUrl()
         );
     }
 

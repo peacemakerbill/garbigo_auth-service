@@ -78,6 +78,17 @@ public class UserController {
         return ResponseEntity.ok(userService.updateProfile(request));
     }
 
+    // Cover photo: the wide picture across the top of a profile
+    @PutMapping(value = "/profile/cover-photo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UserDto> updateCoverPhoto(@RequestPart("coverPhoto") MultipartFile coverPhoto) {
+        return ResponseEntity.ok(userService.updateCoverPhoto(coverPhoto));
+    }
+
+    @DeleteMapping("/profile/cover-photo")
+    public ResponseEntity<UserDto> removeCoverPhoto() {
+        return ResponseEntity.ok(userService.removeCoverPhoto());
+    }
+
     // ====================== LIVE LOCATION ======================
     
     @PostMapping("/live-location")

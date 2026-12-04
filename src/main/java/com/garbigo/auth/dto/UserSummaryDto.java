@@ -19,4 +19,14 @@ public class UserSummaryDto {
     private boolean active;
 
     private CurrentLocationDto currentLocation;
+
+    private String coverPhotoUrl;
+
+    /** The shape this class had before the cover photo was added, so older callers keep working. */
+    public UserSummaryDto(String id, String username, String firstName, String middleName, String lastName,
+                          String fullName, String profilePictureUrl, String email, String phoneNumber, String role,
+                          boolean active, CurrentLocationDto currentLocation) {
+        this(id, username, firstName, middleName, lastName, fullName, profilePictureUrl, email, phoneNumber, role,
+                active, currentLocation, null);
+    }
 }

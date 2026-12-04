@@ -132,7 +132,8 @@ public class SocialService {
                 user.getPhoneNumber(),
                 user.getRole() != null ? user.getRole().name() : "CLIENT",
                 user.isActive(),
-                currentLocationDto
+                currentLocationDto,
+                user.getCoverPhotoUrl()
         );
     }
 
@@ -407,7 +408,8 @@ public class SocialService {
                             u.getPhoneNumber(),
                             u.getRole() != null ? u.getRole().name() : "CLIENT",
                             u.isActive(),
-                            null  // No live location in list summaries
+                            null,  // No live location in list summaries
+                            u.getCoverPhotoUrl()
                     );
                 })
                 .collect(Collectors.toList());

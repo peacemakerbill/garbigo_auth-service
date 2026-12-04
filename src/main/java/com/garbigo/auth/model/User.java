@@ -46,6 +46,12 @@ public class User implements UserDetails {
     private String password;
     private String profilePictureUrl;
 
+    /** A wide picture across the top of the person's profile. Optional. */
+    private String coverPhotoUrl;
+
+    /** Where our own copy of the cover photo sits on the configured storage. */
+    private String coverPhotoKey;
+
     /** Where our own copy of the picture sits on the configured storage. Blank for pictures kept elsewhere. */
     private String profilePictureKey;
 
