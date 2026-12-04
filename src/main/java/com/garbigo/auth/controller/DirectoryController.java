@@ -65,7 +65,7 @@ public class DirectoryController {
     }
 
     @GetMapping("/search")
-    public List<DirectoryUserDto> search(@RequestParam("query") String query, @AuthenticationPrincipal User current) {
+    public List<DirectoryUserDto> search(@RequestParam String query, @AuthenticationPrincipal User current) {
         String keyword = query == null ? "" : query.trim();
         if (keyword.length() < 2) {
             return List.of();
