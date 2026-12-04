@@ -169,6 +169,59 @@
       "type": "java.lang.String",
       "description": "Path on the client application that the buttons in collector application emails open, appended to app.url.",
       "defaultValue": "/collector/application"
+    },
+    {
+      "name": "app.profile-picture.folder",
+      "type": "java.lang.String",
+      "description": "Folder inside the configured storage that holds one folder per account for profile pictures.",
+      "defaultValue": "profile-pictures"
+    },
+    {
+      "name": "app.profile-picture.max-mb",
+      "type": "java.lang.Integer",
+      "description": "Largest profile picture upload accepted, in megabytes.",
+      "defaultValue": 8
+    },
+    {
+      "name": "app.profile-picture.max-edge-px",
+      "type": "java.lang.Integer",
+      "description": "Longest side, in pixels, that a saved profile picture is shrunk to.",
+      "defaultValue": 1024
+    },
+    {
+      "name": "app.profile-picture.public-base-url",
+      "type": "java.lang.String",
+      "description": "Public address of this service used to build profile picture links. Empty uses the address of the request."
+    },
+    {
+      "name": "id-verification.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Switches the automatic identity document check on or off.",
+      "defaultValue": true
+    },
+    {
+      "name": "id-verification.ocr-command",
+      "type": "java.lang.String",
+      "description": "Command that runs the Tesseract text reader.",
+      "defaultValue": "tesseract"
+    },
+    {
+      "name": "id-verification.ocr-languages",
+      "type": "java.lang.String",
+      "description": "Tesseract language packs to read with, joined by a plus sign.",
+      "defaultValue": "eng"
+    },
+    {
+      "name": "id-verification.max-attempts-per-day",
+      "type": "java.lang.Integer",
+      "description": "Identity checks one account may try in 24 hours.",
+      "defaultValue": 8
+    },
+    {
+      "name": "id-verification.max-accounts-per-document",
+      "type": "java.lang.Integer",
+      "description": "How many accounts may use the same identity document number.",
+      "defaultValue": 1
     }
   ]
 }

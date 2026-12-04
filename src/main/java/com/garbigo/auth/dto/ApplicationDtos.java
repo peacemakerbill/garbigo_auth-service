@@ -32,7 +32,7 @@ public final class ApplicationDtos {
     }
 
     private static final String PHONE = "^$|^\\+?[0-9][0-9 ()\\-.]{5,19}$";
-    private static final String PHONE_MESSAGE = "Please enter a valid phone number. Include your country code, for example +254 712 345 678.";
+    private static final String PHONE_MESSAGE = "Please enter a valid phone number. Include your country code, for example +1 202 555 0123.";
     private static final String TIME = "^$|^([01]\\d|2[0-3]):[0-5]\\d$";
 
     public record EmergencyContactInput(
@@ -167,6 +167,54 @@ public final class ApplicationDtos {
             List<SectionProgress> sections) {
     }
 
+    public record IdentityCheckLine(String code, String title, boolean passed, String detail) {
+    }
+
+    /**
+     * Everything about the identity document in one place. The applicant sees the automatic result. Staff also see
+     * the hand review, the five things the reviewer looked at and who decided.
+     */
+    public record IdentityView(
+            boolean autoCheckAvailable,
+            String state,
+            String stateLabel,
+            String message,
+            String idTypeLabel,
+            String maskedNumber,
+            LocalDate expiresAt,
+            Instant checkedAt,
+            List<IdentityCheckLine> checks,
+            String reviewStatus,
+            String reviewNote,
+            String reviewedBy,
+            Instant reviewedAt,
+            Boolean photoMatches,
+            Boolean nameMatches,
+            Boolean numberMatches,
+            Boolean notExpired,
+            Boolean looksGenuine) {
+    }
+
+    public record IdentityCheckRequest(
+            @Size(max = 40, message = "Please keep the ID number under 40 characters.") String idNumber) {
+    }
+
+    public record IdentityReviewRequest(
+            @NotBlank(message = "Please choose CONFIRMED or REJECTED.") String status,
+            boolean photoMatches,
+            boolean nameMatches,
+            boolean numberMatches,
+            boolean notExpired,
+            boolean looksGenuine,
+            @Size(max = 500, message = "Please keep the note under 500 characters.") String note) {
+    }
+
+    public record AssignRequest(String reviewerId) {
+    }
+
+    public record ReviewerView(String id, String name, String role, long openApplications) {
+    }
+
     @Builder
     public record ApplicationResponse(
             String id,
@@ -184,6 +232,7 @@ public final class ApplicationDtos {
             String previousReferenceNumber,
             List<String> nextSteps,
             ProgressView progress,
+            IdentityView identity,
             String applicantName,
             String applicantEmail,
             String applicantPhone,
@@ -235,6 +284,7 @@ public final class ApplicationDtos {
             int completionPercent,
             String assignedToName,
             Long daysWaiting,
+            String identityState,
             Instant submittedAt,
             Instant updatedAt) {
     }
@@ -266,6 +316,11 @@ public final class ApplicationDtos {
             List<String> blockers,
             List<StatusInfoOption> allowedNextStatuses,
             boolean canPromote,
+            boolean canDecide,
+            boolean canAssign,
+            IdentityView identity,
+            List<String> flags,
+            Long daysWaiting,
             String assignedToId,
             String assignedToName,
             List<String> corrections,

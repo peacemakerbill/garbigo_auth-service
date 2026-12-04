@@ -148,12 +148,13 @@ Applicants see staff actions as "Garbigo team". Staff see the names.
 
 ## Who can do what
 
-| Action | CLIENT (applicant) | SUPPORT, FINANCE, OPERATIONS | ADMIN |
-|---|---|---|---|
-| Fill in, upload, submit, withdraw their own application | Yes | No | No |
-| List, search, and open applications | No | Yes | Yes |
-| Claim an application, verify or reject documents, change status, add internal notes | No | Yes | Yes |
-| Promote to collector | No | No | Yes |
+| Action | CLIENT (applicant) | SUPPORT | FINANCE, OPERATIONS | ADMIN |
+|---|---|---|---|---|
+| Fill in, upload, check identity, submit, withdraw their own application | Yes | No | No | No |
+| List, search, open applications and documents, export CSV | No | Yes | Yes | Yes |
+| Claim an application, review documents and identity, return, reject, add internal notes | No | No | Yes | Yes |
+| Approve (promote to collector) | No | No | Yes | Yes |
+| Assign an application to a colleague | No | No | Operations only | Yes |
 
 Users who are already a `COLLECTOR`, and staff accounts, cannot apply. They get a friendly message instead.
 
@@ -386,6 +387,38 @@ The response is the full updated application, with the new document in `document
 }
 ```
 
+### POST /collector-applications/me/identity-check
+
+Runs the automatic check on the uploaded ID front (and back when there is one). Body is optional:
+
+```json
+{ "idNumber": "AB1234567" }
+```
+
+Type the number only when the check says it could not pick it out with certainty. The response is the whole application, with `identity` filled in:
+
+```json
+{
+  "identity": {
+    "autoCheckAvailable": true,
+    "state": "CHECK_PASSED",
+    "stateLabel": "Automatic check passed",
+    "message": "Your document passed the automatic checks. A team member will still confirm it.",
+    "maskedNumber": "****4567",
+    "checks": [
+      { "code": "SHARP", "title": "Sharpness", "passed": true, "detail": null },
+      { "code": "NAME_MATCH", "title": "Name matches your profile", "passed": true, "detail": null }
+    ]
+  }
+}
+```
+
+`state` is one of `NOT_CHECKED`, `CHECK_PASSED`, `CHECK_FAILED`, `NEEDS_NUMBER`, `MANUAL`, `CONFIRMED`, `REJECTED`. A failed check carries a `detail` that says what to fix. One account has `ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY` tries in 24 hours. The result is forgotten when the ID pictures, the ID type or the ID number change. When checks are available on the server, submitting needs `CHECK_PASSED`, `MANUAL` or `CONFIRMED`.
+
+### POST /collector-applications/me/identity-check/manual
+
+After a failed check, asks a team member to check the document by hand. The state becomes `MANUAL`, which allows submitting.
+
 ### POST /collector-applications/me/submit
 
 No body. If anything is missing the message names it:
@@ -568,7 +601,7 @@ Adds the staff-only view on top of the applicant fields:
 
 ### POST /collector-applications/{id}/promote
 
-The button. Body is optional:
+The approve button, open to Administrators, Operations and Finance. Body is optional:
 
 ```json
 { "note": "Welcome to the team. Please keep your live location on while you work." }
@@ -583,6 +616,40 @@ What happens, all in one request:
 5. The applicant is emailed.
 
 It is refused if the account is already a collector, is a staff account, or is deactivated or archived.
+
+### PUT /collector-applications/{id}/identity-review
+
+The hand check of the identity document. The reviewer opens the ID pictures (`GET /{id}/documents/{documentId}/file`) and answers:
+
+```json
+{
+  "status": "CONFIRMED",
+  "photoMatches": true,
+  "nameMatches": true,
+  "numberMatches": true,
+  "notExpired": true,
+  "looksGenuine": true,
+  "note": null
+}
+```
+
+`CONFIRMED` needs all five points ticked and marks the ID documents verified. `REJECTED` needs a note of at least 10 characters, which the applicant sees, and marks the ID documents rejected so the applicant can replace them. An application cannot become `VERIFIED` until identity is `CONFIRMED`. The first review of a `SUBMITTED` application starts the review automatically.
+
+### PUT /collector-applications/{id}/assign
+
+```json
+{ "reviewerId": "USER_ID" }
+```
+
+Administrators and Operations assign an application to a colleague (Admin, Operations or Finance). Send an empty body or `reviewerId` empty to unassign. Anyone who can review can still take an application with `POST /{id}/claim`.
+
+### GET /collector-applications/reviewers
+
+The colleagues an application can be assigned to, with how many open applications each already has.
+
+### GET /collector-applications/export
+
+The same filters as the search, returned as a CSV file of up to 5000 rows. Cells that start with a formula character are quoted so spreadsheets do not run them.
 
 ### POST /collector-applications/{id}/notes
 
@@ -751,6 +818,11 @@ COLLECTOR_APPLICATION_MAX_ATTEMPTS=0
 | `COLLECTOR_APPLICATION_STAFF_PAGE_PATH` | Front-end route staff open from the resubmission email. The application id is added at the end |
 | `COLLECTOR_APPLICATION_REAPPLY_COOLDOWN_DAYS` | Days a rejected applicant waits before applying again. 0 means no wait |
 | `COLLECTOR_APPLICATION_MAX_ATTEMPTS` | Most applications one person may make in total. 0 means no limit |
+| `ID_VERIFICATION_ENABLED` | Switches the automatic identity check on or off. Default true. It also switches itself off when Tesseract is missing |
+| `ID_VERIFICATION_OCR_COMMAND`, `ID_VERIFICATION_OCR_LANGUAGES` | The Tesseract command, and the language packs it reads with joined by `+`, for example `eng+fra+spa` |
+| `ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY` | Tries one account may make in 24 hours. Default 8 |
+| `ID_VERIFICATION_MAX_ACCOUNTS_PER_DOCUMENT` | How many accounts may use the same document number. Default 1 |
+| `PROFILE_PICTURE_FOLDER`, `PROFILE_PICTURE_MAX_MB`, `PROFILE_PICTURE_MAX_EDGE_PX`, `PUBLIC_BASE_URL` | Profile pictures: folder in the storage, upload limit, longest side after shrinking, and the public address used in picture links |
 
 The Google Drive libraries are no longer needed. The email template is `src/main/resources/templates/emails/application-update.html`.
 

@@ -46,6 +46,9 @@ public class User implements UserDetails {
     private String password;
     private String profilePictureUrl;
 
+    /** Where our own copy of the picture sits on the configured storage. Blank for pictures kept elsewhere. */
+    private String profilePictureKey;
+
     private Role role = Role.CLIENT;
 
     private String wastePreferences;

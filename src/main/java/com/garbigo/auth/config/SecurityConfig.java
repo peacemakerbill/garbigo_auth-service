@@ -77,6 +77,9 @@ public class SecurityConfig {
                     "/auth/social/github"
                 ).permitAll()
 
+                // Profile pictures are shown next to names in other services, so they are public. The address holds a random token.
+                .requestMatchers(HttpMethod.GET, "/media/profile/*/*").permitAll()
+
                 // Account security: owner links from emails work without a sign-in
                 .requestMatchers(HttpMethod.POST, "/security/actions/inspect", "/security/actions/report-unauthorized")
                     .permitAll()
@@ -106,7 +109,7 @@ public class SecurityConfig {
                 // ====================== COLLECTOR APPLICATIONS ======================
                 .requestMatchers("/collector-applications/options", "/collector-applications/requirements").authenticated()
                 .requestMatchers("/collector-applications/me", "/collector-applications/me/**").authenticated()
-                .requestMatchers(HttpMethod.POST, "/collector-applications/*/promote").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.POST, "/collector-applications/*/promote").hasAnyRole("ADMIN", "OPERATIONS", "FINANCE")
                 .requestMatchers("/collector-applications", "/collector-applications/**")
                     .hasAnyRole("ADMIN", "OPERATIONS", "FINANCE", "SUPPORT")
 

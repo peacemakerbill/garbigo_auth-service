@@ -5,6 +5,8 @@ import com.garbigo.auth.dto.ApplicationDtos.ApplicationDetails;
 import com.garbigo.auth.dto.ApplicationDtos.ApplicationResponse;
 import com.garbigo.auth.dto.ApplicationDtos.DocumentView;
 import com.garbigo.auth.dto.ApplicationDtos.EmergencyContactInput;
+import com.garbigo.auth.dto.ApplicationDtos.IdentityCheckLine;
+import com.garbigo.auth.dto.ApplicationDtos.IdentityView;
 import com.garbigo.auth.dto.ApplicationDtos.InternalNoteView;
 import com.garbigo.auth.dto.ApplicationDtos.ProgressView;
 import com.garbigo.auth.dto.ApplicationDtos.ReferenceInput;
@@ -20,7 +22,10 @@ import com.garbigo.auth.enums.DocumentType;
 import com.garbigo.auth.enums.IdentityDocumentType;
 import com.garbigo.auth.enums.ServiceType;
 import com.garbigo.auth.enums.VehicleType;
+import com.garbigo.auth.idverify.IdentityCheckService;
 import com.garbigo.auth.model.CollectorApplication.ApplicationDocument;
+import com.garbigo.auth.model.CollectorApplication.IdentityCheck;
+import com.garbigo.auth.model.CollectorApplication.IdentityReview;
 import com.garbigo.auth.model.CollectorApplication.StatusHistoryEntry;
 import com.garbigo.auth.model.CollectorApplication;
 import com.garbigo.auth.model.User;
@@ -45,13 +50,90 @@ public class ApplicationMapper {
     private final int maxFileMb;
     private final int reviewDays;
     private final ReapplyPolicy reapplyPolicy;
+    private final IdentityCheckService identityChecks;
 
     public ApplicationMapper(@Value("${collector-application.max-file-mb:5}") int maxFileMb,
                              @Value("${collector-application.review-days:3}") int reviewDays,
-                             ReapplyPolicy reapplyPolicy) {
+                             ReapplyPolicy reapplyPolicy, IdentityCheckService identityChecks) {
         this.maxFileMb = maxFileMb;
         this.reviewDays = reviewDays;
         this.reapplyPolicy = reapplyPolicy;
+        this.identityChecks = identityChecks;
+    }
+
+    /** One word for where the identity document stands: the hand review wins over the automatic check. */
+    public static String identityState(CollectorApplication a) {
+        IdentityReview review = a.getIdentityReview();
+        if (review != null && review.getStatus() != null) {
+            return review.getStatus();
+        }
+        IdentityCheck check = a.getIdentityCheck();
+        if (check == null || check.getStatus() == null) {
+            return "NOT_CHECKED";
+        }
+        return switch (check.getStatus()) {
+            case "VERIFIED" -> "CHECK_PASSED";
+            case "NEEDS_NUMBER" -> "NEEDS_NUMBER";
+            case "MANUAL" -> "MANUAL";
+            default -> "CHECK_FAILED";
+        };
+    }
+
+    /**
+     * Whether the identity document is in a state that allows submitting. When automatic checks run on this server the
+     * applicant must have passed one, or asked for a hand check. When they do not, a team member checks by hand later.
+     */
+    public boolean identitySatisfied(CollectorApplication a) {
+        if (!identityChecks.ready()) {
+            return true;
+        }
+        String state = identityState(a);
+        return "CHECK_PASSED".equals(state) || "MANUAL".equals(state) || "CONFIRMED".equals(state);
+    }
+
+    private static String identityLabel(String state) {
+        return switch (state) {
+            case "CONFIRMED" -> "Confirmed by our team";
+            case "REJECTED" -> "Needs a new document";
+            case "CHECK_PASSED" -> "Automatic check passed";
+            case "NEEDS_NUMBER" -> "Number needed";
+            case "MANUAL" -> "Waiting for a hand check";
+            case "CHECK_FAILED" -> "Automatic check failed";
+            default -> "Not checked yet";
+        };
+    }
+
+    public IdentityView identityView(CollectorApplication a, boolean staff) {
+        String state = identityState(a);
+        IdentityCheck check = a.getIdentityCheck();
+        IdentityReview review = a.getIdentityReview();
+        List<IdentityCheckLine> lines = check == null || check.getChecks() == null ? List.of()
+                : check.getChecks().stream().map(c -> new IdentityCheckLine(c.getCode(), c.getTitle(), c.isPassed(), c.getDetail())).toList();
+        String message = switch (state) {
+            case "CONFIRMED" -> "A team member looked at your document and confirmed it.";
+            case "REJECTED" -> review != null && review.getNote() != null ? review.getNote()
+                    : "Your identity document could not be confirmed. Please add a new one.";
+            case "CHECK_PASSED" -> "Your document passed the automatic checks. A team member will still confirm it.";
+            case "MANUAL" -> "A team member will check your document by hand.";
+            case "NEEDS_NUMBER", "CHECK_FAILED" -> lines.stream().filter(l -> !l.passed()).map(IdentityCheckLine::detail)
+                    .filter(d -> d != null).findFirst().orElse("The document could not be checked. Please try again.");
+            default -> identityChecks.ready()
+                    ? "Add the front of your document, then run the check. It takes a few seconds."
+                    : "A team member will check your document by hand.";
+        };
+        return new IdentityView(identityChecks.ready(), state, identityLabel(state), message,
+                a.getIdType() == null ? null : a.getIdType().label(),
+                check == null ? mask(a.getIdNumber()) : check.getIdNumberMasked() != null ? check.getIdNumberMasked() : mask(a.getIdNumber()),
+                check == null ? null : check.getExpiresAt(), check == null ? null : check.getAt(), lines,
+                review == null ? null : review.getStatus(),
+                review == null ? null : review.getNote(),
+                staff && review != null ? review.getReviewerName() : null,
+                review == null ? null : review.getAt(),
+                staff && review != null ? review.isPhotoMatches() : null,
+                staff && review != null ? review.isNameMatches() : null,
+                staff && review != null ? review.isNumberMatches() : null,
+                staff && review != null ? review.isNotExpired() : null,
+                staff && review != null ? review.isLooksGenuine() : null);
     }
 
     public StatusInfo statusInfo(ApplicationStatus status) {
@@ -152,7 +234,7 @@ public class ApplicationMapper {
                 .referenceNumber(a.getReferenceNumber())
                 .status(statusInfo(s))
                 .editable(s.isEditable())
-                .canSubmit(s.isEditable() && progress.readyToSubmit())
+                .canSubmit(s.isEditable() && progress.readyToSubmit() && identitySatisfied(a))
                 .canWithdraw(!s.isTerminal())
                 .lastNoteFromTeam(a.getLastPublicNote())
                 .corrections(a.getLastCorrections() == null ? List.of() : a.getLastCorrections())
@@ -163,6 +245,7 @@ public class ApplicationMapper {
                 .previousReferenceNumber(a.getPreviousReferenceNumber())
                 .nextSteps(nextSteps(a, progress))
                 .progress(progress)
+                .identity(identityView(a, false))
                 .applicantName(a.getApplicantName())
                 .applicantEmail(a.getApplicantEmail())
                 .applicantPhone(a.getApplicantPhone())
@@ -179,7 +262,9 @@ public class ApplicationMapper {
     private List<String> nextSteps(CollectorApplication a, ProgressView progress) {
         return switch (a.getStatus()) {
             case DRAFT -> progress.readyToSubmit()
-                    ? List.of("Everything is filled in. Review your details, then submit your application.")
+                    ? (identitySatisfied(a)
+                        ? List.of("Everything is filled in. Review your details, then submit your application.")
+                        : List.of("Check your identity document. It takes a few seconds."))
                     : progress.missing().stream().limit(6).toList();
             case SUBMITTED, PROCESSING -> List.of(
                     "Sit tight. We usually reply within " + reviewDays + " working days.",
@@ -230,10 +315,11 @@ public class ApplicationMapper {
                         : a.getServiceTypes().stream().map(ServiceType::label).toList(),
                 docs.size(), verified, required.size(),
                 ApplicationReadiness.evaluate(a).percent(),
-                a.getAssignedToName(), waiting, a.getSubmittedAt(), a.getUpdatedAt());
+                a.getAssignedToName(), waiting, identityState(a), a.getSubmittedAt(), a.getUpdatedAt());
     }
 
-    public StaffDetail toStaffDetail(CollectorApplication a, User account, boolean actorIsAdmin) {
+    public StaffDetail toStaffDetail(CollectorApplication a, User account, boolean canDecide, boolean canAssign,
+                                     List<String> flags) {
         ProgressView progress = ApplicationReadiness.evaluate(a);
         List<String> blockers = verificationBlockers(a);
         List<InternalNoteView> notes = a.getInternalNotes() == null ? List.of() : a.getInternalNotes().stream()
@@ -261,9 +347,15 @@ public class ApplicationMapper {
                 .documents(documentViews(a, true))
                 .allRequiredDocumentsVerified(blockers.isEmpty())
                 .blockers(blockers)
-                .allowedNextStatuses(a.getStatus().staffTargets().stream()
+                .allowedNextStatuses(!canDecide ? List.<StatusInfoOption>of() : a.getStatus().staffTargets().stream()
                         .map(s -> new StatusInfoOption(s.name(), s.label())).toList())
-                .canPromote(actorIsAdmin && a.getStatus() == ApplicationStatus.VERIFIED)
+                .canPromote(canDecide && a.getStatus() == ApplicationStatus.VERIFIED)
+                .canDecide(canDecide)
+                .canAssign(canAssign && a.getStatus() != ApplicationStatus.DRAFT && !a.getStatus().isTerminal())
+                .identity(identityView(a, true))
+                .flags(flags == null ? List.of() : flags)
+                .daysWaiting(a.getSubmittedAt() != null && !a.getStatus().isTerminal() && a.getStatus() != ApplicationStatus.DRAFT
+                        ? Duration.between(a.getSubmittedAt(), Instant.now()).toDays() : null)
                 .assignedToId(a.getAssignedToId())
                 .assignedToName(a.getAssignedToName())
                 .corrections(a.getLastCorrections() == null ? List.of() : a.getLastCorrections())
@@ -291,6 +383,12 @@ public class ApplicationMapper {
             } else if (doc.getReviewStatus() != DocumentReviewStatus.VERIFIED) {
                 blockers.add(type.label() + " is " + doc.getReviewStatus().label().toLowerCase(Locale.ENGLISH));
             }
+        }
+        IdentityReview review = a.getIdentityReview();
+        if (review == null || !"CONFIRMED".equals(review.getStatus())) {
+            blockers.add(review != null && "REJECTED".equals(review.getStatus())
+                    ? "Identity document was rejected and needs a new one"
+                    : "Identity has not been confirmed by a team member");
         }
         return blockers;
     }

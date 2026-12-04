@@ -51,9 +51,10 @@ spring:
       file-size-threshold: 2KB
 
 cloudinary:
-  cloud-name: ${CLOUDINARY_CLOUD_NAME}
-  api-key: ${CLOUDINARY_API_KEY}
-  api-secret: ${CLOUDINARY_API_SECRET}
+  # Only used when no storage is configured. Leave blank to keep every picture on your own storage.
+  cloud-name: ${CLOUDINARY_CLOUD_NAME:}
+  api-key: ${CLOUDINARY_API_KEY:}
+  api-secret: ${CLOUDINARY_API_SECRET:}
 
 jwt:
   secret: ${JWT_SECRET}
@@ -71,6 +72,15 @@ rabbitmq:
 
 app:
   url: ${APP_URL:http://localhost:3000}
+
+  profile-picture:
+    # Profile pictures are saved on the same storage as the documents below, in this folder.
+    folder: ${PROFILE_PICTURE_FOLDER:profile-pictures}
+    max-mb: ${PROFILE_PICTURE_MAX_MB:8}
+    max-edge-px: ${PROFILE_PICTURE_MAX_EDGE_PX:1024}
+    # Address of this service as people reach it, for example https://auth.example.com. Blank uses the address of the
+    # request that uploaded the picture, which is right on a computer and wrong behind a proxy.
+    public-base-url: ${PUBLIC_BASE_URL:}
 
   storage:
     # LOCAL saves documents in STORAGE_ROOT. NETWORK saves them on a NAS share that is already mounted on this server.
@@ -186,6 +196,25 @@ collector-application:
   staff-page-path: ${COLLECTOR_APPLICATION_STAFF_PAGE_PATH:/admin/collector-applications}
   reapply-cooldown-days: ${COLLECTOR_APPLICATION_REAPPLY_COOLDOWN_DAYS:0}
   max-attempts: ${COLLECTOR_APPLICATION_MAX_ATTEMPTS:0}
+
+# Automatic check of identity documents (national ID, passport, driving licence, residence permit).
+# It needs the Tesseract text reader on this machine: on Debian or Ubuntu, sudo apt install tesseract-ocr.
+# Add language packs for the countries you serve, for example ID_VERIFICATION_OCR_LANGUAGES=eng+fra+spa and
+# sudo apt install tesseract-ocr-fra tesseract-ocr-spa. Without Tesseract the checks switch themselves off
+# and a team member checks every document by hand.
+id-verification:
+  enabled: ${ID_VERIFICATION_ENABLED:true}
+  ocr-command: ${ID_VERIFICATION_OCR_COMMAND:tesseract}
+  ocr-languages: ${ID_VERIFICATION_OCR_LANGUAGES:eng}
+  ocr-timeout-seconds: ${ID_VERIFICATION_OCR_TIMEOUT_SECONDS:25}
+  max-parallel-checks: ${ID_VERIFICATION_MAX_PARALLEL:2}
+  max-file-size-mb: ${ID_VERIFICATION_MAX_FILE_MB:8}
+  min-short-side: ${ID_VERIFICATION_MIN_SHORT_SIDE:700}
+  auto-crop: ${ID_VERIFICATION_AUTO_CROP:true}
+  min-card-long-side: ${ID_VERIFICATION_MIN_CARD_LONG_SIDE:600}
+  min-sharpness: ${ID_VERIFICATION_MIN_SHARPNESS:60}
+  max-attempts-per-day: ${ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY:8}
+  max-accounts-per-document: ${ID_VERIFICATION_MAX_ACCOUNTS_PER_DOCUMENT:1}
 
 facebook:
   app-id: ${FACEBOOK_APP_ID:}

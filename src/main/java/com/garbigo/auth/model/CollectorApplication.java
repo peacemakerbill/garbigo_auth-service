@@ -45,6 +45,10 @@ public class CollectorApplication {
 
     private IdentityDocumentType idType;
     private String idNumber;
+
+    /** The ID number with only upper case letters and digits, used to find the same document on other applications. */
+    @Indexed
+    private String idNumberKey;
     private String taxId;
     private LocalDate dateOfBirth;
     private String alternatePhone;
@@ -87,6 +91,9 @@ public class CollectorApplication {
     private Boolean consentToBackgroundCheck;
     private Boolean confirmsInfoIsTrue;
 
+    private IdentityCheck identityCheck;
+    private IdentityReview identityReview;
+
     private String storageFolder;
     private List<ApplicationDocument> documents = new ArrayList<>();
 
@@ -114,6 +121,42 @@ public class CollectorApplication {
 
     @LastModifiedDate
     private Instant updatedAt;
+
+    /** The automatic look at the identity document, or the applicant's request for a hand check. */
+    @Data
+    public static class IdentityCheck {
+        /** VERIFIED, REJECTED, NEEDS_NUMBER or MANUAL (the applicant asked a team member to check by hand). */
+        private String status;
+        private IdentityDocumentType idType;
+        private String idNumberMasked;
+        private LocalDate expiresAt;
+        private List<CheckLine> checks = new ArrayList<>();
+        private Instant at;
+    }
+
+    @Data
+    public static class CheckLine {
+        private String code;
+        private String title;
+        private boolean passed;
+        private String detail;
+    }
+
+    /** A team member's own decision on the identity document, with the five things they looked at. */
+    @Data
+    public static class IdentityReview {
+        /** CONFIRMED or REJECTED. */
+        private String status;
+        private boolean photoMatches;
+        private boolean nameMatches;
+        private boolean numberMatches;
+        private boolean notExpired;
+        private boolean looksGenuine;
+        private String note;
+        private String reviewerId;
+        private String reviewerName;
+        private Instant at;
+    }
 
     @Data
     public static class EmergencyContact {

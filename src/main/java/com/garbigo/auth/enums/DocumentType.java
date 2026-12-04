@@ -3,11 +3,11 @@ package com.garbigo.auth.enums;
 public enum DocumentType {
 
     ID_FRONT("ID document (front)",
-            "The front of your ID card or residence permit, or the photo page of your passport.",
+            "The front of your ID card, driving licence or residence permit, or the photo page of your passport.",
             "Place it on a flat, plain surface in good light. All four corners should be visible.",
             false, false),
     ID_BACK("ID document (back)",
-            "The back of your ID card or residence permit. You do not need this for a passport.",
+            "The back of your ID card, driving licence or residence permit. You do not need this for a passport.",
             "Make sure the text is sharp and not covered by your fingers.",
             false, false),
     PASSPORT_PHOTO("Passport-style photo",

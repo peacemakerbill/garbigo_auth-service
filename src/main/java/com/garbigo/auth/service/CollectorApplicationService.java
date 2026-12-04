@@ -5,12 +5,14 @@ import com.garbigo.auth.dto.ApplicationDtos.ApplicationResponse;
 import com.garbigo.auth.dto.ApplicationDtos.CountryOption;
 import com.garbigo.auth.dto.ApplicationDtos.DocumentReviewRequest;
 import com.garbigo.auth.dto.ApplicationDtos.EmergencyContactInput;
+import com.garbigo.auth.dto.ApplicationDtos.IdentityReviewRequest;
 import com.garbigo.auth.dto.ApplicationDtos.MyApplicationResponse;
 import com.garbigo.auth.dto.ApplicationDtos.MyApplicationSummary;
 import com.garbigo.auth.dto.ApplicationDtos.Option;
 import com.garbigo.auth.dto.ApplicationDtos.OptionsView;
 import com.garbigo.auth.dto.ApplicationDtos.PageResult;
 import com.garbigo.auth.dto.ApplicationDtos.ReferenceInput;
+import com.garbigo.auth.dto.ApplicationDtos.ReviewerView;
 import com.garbigo.auth.dto.ApplicationDtos.RequirementView;
 import com.garbigo.auth.dto.ApplicationDtos.StaffDetail;
 import com.garbigo.auth.dto.ApplicationDtos.StaffSummary;
@@ -28,7 +30,12 @@ import com.garbigo.auth.enums.Role;
 import com.garbigo.auth.enums.ServiceType;
 import com.garbigo.auth.enums.VehicleType;
 import com.garbigo.auth.exception.CustomException;
+import com.garbigo.auth.idverify.IdVerificationResult;
+import com.garbigo.auth.idverify.IdentityCheckService;
 import com.garbigo.auth.model.CollectorApplication.ApplicationDocument;
+import com.garbigo.auth.model.CollectorApplication.CheckLine;
+import com.garbigo.auth.model.CollectorApplication.IdentityCheck;
+import com.garbigo.auth.model.CollectorApplication.IdentityReview;
 import com.garbigo.auth.model.CollectorApplication.InternalNote;
 import com.garbigo.auth.model.CollectorApplication.StatusHistoryEntry;
 import com.garbigo.auth.model.CollectorApplication;
@@ -70,6 +77,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -82,6 +90,11 @@ public class CollectorApplicationService {
 
     private static final Logger log = LoggerFactory.getLogger(CollectorApplicationService.class);
     private static final Set<Role> STAFF_ROLES = EnumSet.of(Role.ADMIN, Role.OPERATIONS, Role.FINANCE, Role.SUPPORT);
+    /** Who may review, approve, reject, return and assign. Support can look but not decide. */
+    private static final Set<Role> REVIEWER_ROLES = EnumSet.of(Role.ADMIN, Role.OPERATIONS, Role.FINANCE);
+    private static final Set<Role> ASSIGNER_ROLES = EnumSet.of(Role.ADMIN, Role.OPERATIONS);
+    private static final List<ApplicationStatus> OPEN_STATUSES = List.of(ApplicationStatus.SUBMITTED,
+            ApplicationStatus.PROCESSING, ApplicationStatus.MORE_INFO_NEEDED, ApplicationStatus.VERIFIED);
     private static final int MAX_DOCUMENTS = 20;
     private static final int MAX_OTHER_DOCUMENTS = 5;
     private static final Set<String> SORT_FIELDS =
@@ -114,6 +127,7 @@ public class CollectorApplicationService {
     private final ApplicationEmailService emails;
     private final ApplicationMapper mapper;
     private final ReapplyPolicy reapplyPolicy;
+    private final IdentityCheckService identityChecks;
 
     @Value("${collector-application.max-file-mb:5}")
     private int maxFileMb;
@@ -121,7 +135,8 @@ public class CollectorApplicationService {
     public CollectorApplicationService(CollectorApplicationRepository applications, UserRepository users,
                                        MongoTemplate mongo, DiskStorageService storage,
                                        ApplicationEmailService emails, ApplicationMapper mapper,
-                                       ReapplyPolicy reapplyPolicy) {
+                                       ReapplyPolicy reapplyPolicy, IdentityCheckService identityChecks) {
+        this.identityChecks = identityChecks;
         this.applications = applications;
         this.users = users;
         this.mongo = mongo;
@@ -201,7 +216,12 @@ public class CollectorApplicationService {
         assertCanApply(user);
         CollectorApplication app = openOrCreateDraft(user);
         assertEditable(app);
+        var oldType = app.getIdType();
+        var oldNumber = app.getIdNumberKey();
         applyDetails(app, input);
+        if (!Objects.equals(oldType, app.getIdType()) || !Objects.equals(oldNumber, app.getIdNumberKey())) {
+            resetIdentity(app, user);
+        }
         refreshApplicant(app, user);
         trackDetailsSaved(app, user);
         applications.save(app);
@@ -276,6 +296,9 @@ public class CollectorApplicationService {
         docs.add(doc);
         track(app, "DOCUMENT", (existing == null ? "Document uploaded: " : "Document replaced: ") + type.label(),
                 null, null, user, "APPLICANT", false);
+        if (type == DocumentType.ID_FRONT || type == DocumentType.ID_BACK) {
+            resetIdentity(app, user);
+        }
         applications.save(app);
         storage.deleteQuietly(oldFile);
         return mapper.toApplicantResponse(app);
@@ -292,6 +315,9 @@ public class CollectorApplicationService {
         }
         app.getDocuments().remove(doc);
         track(app, "DOCUMENT", "Document removed: " + doc.getType().label(), null, null, user, "APPLICANT", false);
+        if (doc.getType() == DocumentType.ID_FRONT || doc.getType() == DocumentType.ID_BACK) {
+            resetIdentity(app, user);
+        }
         applications.save(app);
         storage.deleteQuietly(doc.getStorageFile());
         return mapper.toApplicantResponse(app);
@@ -309,6 +335,9 @@ public class CollectorApplicationService {
         }
         if (idUsedElsewhere(app)) {
             throw new CustomException("This ID number is already used in another application.");
+        }
+        if (!mapper.identitySatisfied(app)) {
+            throw new CustomException("Check your identity document before you submit. If the automatic check cannot confirm it, you can ask a team member to check it by hand.");
         }
 
         refreshApplicant(app, user);
@@ -351,6 +380,80 @@ public class CollectorApplicationService {
                 .orElseThrow(() -> new CustomException("You don't have an application yet."));
         ApplicationDocument doc = findDocument(app, documentId);
         return new DocumentFile(storage.download(doc.getStorageFile()), doc.getFileName(), doc.getMimeType());
+    }
+
+    public ApplicationResponse checkMyIdentity(String typedNumber) {
+        User user = currentUser();
+        assertCanApply(user);
+        CollectorApplication app = latestOrThrow(user);
+        assertEditable(app);
+        if (app.getIdentityReview() != null && "CONFIRMED".equals(app.getIdentityReview().getStatus())) {
+            throw new CustomException("Your identity has already been confirmed by our team.");
+        }
+        if (app.getIdType() == null) {
+            throw new CustomException("Choose the type of ID you will use first.");
+        }
+        ApplicationDocument front = documentOfType(app, DocumentType.ID_FRONT);
+        if (front == null) {
+            throw new CustomException("Upload the front of your ID document first.");
+        }
+        ApplicationDocument back = documentOfType(app, DocumentType.ID_BACK);
+        String typed = clean(typedNumber);
+        if (typed == null) {
+            typed = app.getIdNumber();
+        }
+
+        IdVerificationResult result = identityChecks.check(user.getId(), user.getFirstName(), user.getLastName(),
+                app.getIdType(), storage.download(front.getStorageFile()),
+                back == null ? null : storage.download(back.getStorageFile()), typed,
+                key -> holdersOfKey(user.getId(), key));
+
+        IdentityCheck check = new IdentityCheck();
+        check.setStatus(result.status());
+        check.setIdType(result.idType());
+        check.setIdNumberMasked(result.idNumberMasked());
+        check.setExpiresAt(result.expiresAt());
+        check.setAt(Instant.now());
+        List<CheckLine> lines = new ArrayList<>();
+        for (IdVerificationResult.Check c : result.checks()) {
+            CheckLine line = new CheckLine();
+            line.setCode(c.code());
+            line.setTitle(c.title());
+            line.setPassed(c.passed());
+            line.setDetail(c.detail());
+            lines.add(line);
+        }
+        check.setChecks(lines);
+        app.setIdentityCheck(check);
+
+        if (result.verified() && result.numberKey() != null) {
+            String number = result.numberKey().substring(result.numberKey().indexOf(':') + 1);
+            if (app.getIdNumber() == null || !number.equals(keyOf(app.getIdNumber()))) {
+                app.setIdNumber(number);
+            }
+            app.setIdNumberKey(number);
+        }
+        List<String> failed = lines.stream().filter(l -> !l.isPassed()).map(CheckLine::getTitle).toList();
+        track(app, "IDENTITY", result.verified() ? "Identity document passed the automatic check"
+                        : "Identity document did not pass the automatic check", null, failed, user, "APPLICANT", false);
+        applications.save(app);
+        return mapper.toApplicantResponse(app);
+    }
+
+    public ApplicationResponse requestManualIdentityCheck() {
+        User user = currentUser();
+        assertCanApply(user);
+        CollectorApplication app = latestOrThrow(user);
+        assertEditable(app);
+        IdentityCheck check = app.getIdentityCheck();
+        if (check == null || !("REJECTED".equals(check.getStatus()) || "NEEDS_NUMBER".equals(check.getStatus()))) {
+            throw new CustomException("Run the automatic check first. If it cannot confirm your document, you can ask for a hand check.");
+        }
+        check.setStatus("MANUAL");
+        check.setAt(Instant.now());
+        track(app, "IDENTITY", "Asked for a hand check of the identity document", null, null, user, "APPLICANT", false);
+        applications.save(app);
+        return mapper.toApplicantResponse(app);
     }
 
     // ============================== STAFF ==============================
@@ -448,7 +551,7 @@ public class CollectorApplicationService {
     }
 
     public StaffDetail claim(String id) {
-        User staff = requireStaff();
+        User staff = requireReviewer();
         CollectorApplication app = find(id);
         if (app.getStatus().isTerminal() || app.getStatus() == ApplicationStatus.DRAFT) {
             throw new CustomException("This application can't be assigned right now.");
@@ -471,7 +574,7 @@ public class CollectorApplicationService {
     }
 
     public StaffDetail updateStatus(String id, StatusUpdateRequest request) {
-        User staff = requireStaff();
+        User staff = requireReviewer();
         CollectorApplication app = find(id);
         ApplicationStatus next = request.status();
         String note = clean(request.note());
@@ -542,7 +645,7 @@ public class CollectorApplicationService {
     }
 
     public StaffDetail reviewDocument(String applicationId, String documentId, DocumentReviewRequest request) {
-        User staff = requireStaff();
+        User staff = requireReviewer();
         CollectorApplication app = find(applicationId);
         if (!app.getStatus().acceptsDocumentReview()) {
             throw new CustomException("Documents can only be reviewed once the application has been submitted and while it is open.");
@@ -584,7 +687,7 @@ public class CollectorApplicationService {
     }
 
     public StaffDetail addNote(String id, String note) {
-        User staff = requireStaff();
+        User staff = requireReviewer();
         CollectorApplication app = find(id);
         addInternalNote(app, note, staff);
         applications.save(app);
@@ -592,10 +695,7 @@ public class CollectorApplicationService {
     }
 
     public StaffDetail promote(String id, String note) {
-        User staff = requireStaff();
-        if (staff.getRole() != Role.ADMIN) {
-            throw new CustomException("Only an administrator can make an applicant a collector.");
-        }
+        User staff = requireReviewer();
         CollectorApplication app = find(id);
         if (app.getStatus() != ApplicationStatus.VERIFIED) {
             throw new CustomException("Verify the application first. Move it to Verified once every document has been checked, then try again.");
@@ -625,6 +725,165 @@ public class CollectorApplicationService {
         return detail(app, staff);
     }
 
+    public StaffDetail reviewIdentity(String applicationId, IdentityReviewRequest request) {
+        User staff = requireReviewer();
+        CollectorApplication app = find(applicationId);
+        if (!app.getStatus().acceptsDocumentReview()) {
+            throw new CustomException("Identity can only be reviewed once the application has been submitted and while it is open.");
+        }
+        ApplicationDocument front = documentOfType(app, DocumentType.ID_FRONT);
+        if (front == null) {
+            throw new CustomException("The applicant has not uploaded the front of their ID document.");
+        }
+        String decision = request.status() == null ? "" : request.status().trim().toUpperCase(Locale.ENGLISH);
+        String note = clean(request.note());
+        boolean confirm;
+        if ("CONFIRMED".equals(decision)) {
+            confirm = true;
+            if (!(request.photoMatches() && request.nameMatches() && request.numberMatches()
+                    && request.notExpired() && request.looksGenuine())) {
+                throw new CustomException("To confirm identity, tick every point you checked: the photo matches the person, the name and number match, the document is not expired, and it looks genuine.");
+            }
+        } else if ("REJECTED".equals(decision)) {
+            confirm = false;
+            if (note == null || note.length() < 10) {
+                throw new CustomException("Please tell the applicant what is wrong with the identity document (at least a short sentence). They will see this note.");
+            }
+        } else {
+            throw new CustomException("Please choose CONFIRMED or REJECTED.");
+        }
+
+        IdentityReview review = new IdentityReview();
+        review.setStatus(decision);
+        review.setPhotoMatches(request.photoMatches());
+        review.setNameMatches(request.nameMatches());
+        review.setNumberMatches(request.numberMatches());
+        review.setNotExpired(request.notExpired());
+        review.setLooksGenuine(request.looksGenuine());
+        review.setNote(confirm ? null : note);
+        review.setReviewerId(staff.getId());
+        review.setReviewerName(displayName(staff));
+        review.setAt(Instant.now());
+        app.setIdentityReview(review);
+
+        for (DocumentType type : List.of(DocumentType.ID_FRONT, DocumentType.ID_BACK)) {
+            ApplicationDocument doc = documentOfType(app, type);
+            if (doc != null) {
+                doc.setReviewStatus(confirm ? DocumentReviewStatus.VERIFIED : DocumentReviewStatus.REJECTED);
+                doc.setReviewNote(confirm ? null : note);
+                doc.setReviewedById(staff.getId());
+                doc.setReviewedByName(displayName(staff));
+                doc.setReviewedAt(review.getAt());
+            }
+        }
+
+        track(app, "IDENTITY", confirm ? "Identity confirmed" : "Identity document needs replacing",
+                confirm ? null : note, null, staff, "STAFF", false);
+
+        boolean started = false;
+        if (app.getStatus() == ApplicationStatus.SUBMITTED) {
+            moveTo(app, ApplicationStatus.PROCESSING, "Review started", null, staff, "STAFF");
+            if (app.getAssignedToId() == null) {
+                app.setAssignedToId(staff.getId());
+                app.setAssignedToName(displayName(staff));
+            }
+            started = true;
+        }
+        applications.save(app);
+        if (started) {
+            notifyApplicant(app, ApplicationStatus.PROCESSING, null, null);
+        }
+        return detail(app, staff);
+    }
+
+    public StaffDetail assign(String applicationId, String reviewerId) {
+        User actor = requireReviewer();
+        if (!ASSIGNER_ROLES.contains(actor.getRole())) {
+            throw new CustomException("Only Administrators and Operations can assign an application to someone else. You can take it yourself.");
+        }
+        CollectorApplication app = find(applicationId);
+        if (app.getStatus().isTerminal() || app.getStatus() == ApplicationStatus.DRAFT) {
+            throw new CustomException("This application can't be assigned right now.");
+        }
+        String target = clean(reviewerId);
+        if (target == null) {
+            if (app.getAssignedToId() != null) {
+                app.setAssignedToId(null);
+                app.setAssignedToName(null);
+                track(app, "ASSIGNMENT", "Unassigned", null, null, actor, "STAFF", true);
+            }
+        } else {
+            User reviewer = users.findById(target)
+                    .orElseThrow(() -> new CustomException("That team member could not be found."));
+            if (!REVIEWER_ROLES.contains(reviewer.getRole()) || !reviewer.isActive() || reviewer.isArchived()) {
+                throw new CustomException("That person can't review applications.");
+            }
+            if (!reviewer.getId().equals(app.getAssignedToId())) {
+                app.setAssignedToId(reviewer.getId());
+                app.setAssignedToName(displayName(reviewer));
+                track(app, "ASSIGNMENT", "Assigned to " + displayName(reviewer), null, null, actor, "STAFF", true);
+            }
+        }
+        applications.save(app);
+        return detail(app, actor);
+    }
+
+    public List<ReviewerView> reviewers() {
+        requireReviewer();
+        Query query = new Query(new Criteria().andOperator(
+                Criteria.where("role").in(REVIEWER_ROLES),
+                Criteria.where("active").is(true),
+                Criteria.where("archived").is(false)));
+        return mongo.find(query, User.class).stream()
+                .map(u -> new ReviewerView(u.getId(), displayName(u), u.getRole().name(),
+                        mongo.count(new Query(new Criteria().andOperator(
+                                Criteria.where("assignedToId").is(u.getId()),
+                                Criteria.where("status").in(OPEN_STATUSES))), CollectorApplication.class)))
+                .sorted(java.util.Comparator.comparing(ReviewerView::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+    }
+
+    /** Every application matching the filters as CSV, for a spreadsheet. At most 5000 rows. */
+    public String exportCsv(SearchParams p) {
+        requireStaff();
+        StringBuilder out = new StringBuilder("Reference,Status,Applicant,Email,Phone,Country,Region,City,Vehicle,Documents verified,Documents required,Identity,Assigned to,Days waiting,Submitted\n");
+        int page = 0;
+        int rows = 0;
+        while (rows < 5000) {
+            PageResult<StaffSummary> chunk = search(new SearchParams(p.q(), p.statuses(), p.vehicleType(), p.country(),
+                    p.region(), p.serviceType(), p.unassigned(), p.assignedTo(), p.submittedFrom(), p.submittedTo(),
+                    p.sortBy(), p.direction(), page, 100));
+            for (StaffSummary s : chunk.content()) {
+                out.append(csv(s.referenceNumber())).append(',').append(csv(s.status().label())).append(',')
+                        .append(csv(s.applicantName())).append(',').append(csv(s.applicantEmail())).append(',')
+                        .append(csv(s.applicantPhone())).append(',').append(csv(s.country())).append(',')
+                        .append(csv(s.region())).append(',').append(csv(s.city())).append(',')
+                        .append(csv(s.vehicleType())).append(',').append(s.documentsVerified()).append(',')
+                        .append(s.documentsRequired()).append(',').append(csv(s.identityState())).append(',')
+                        .append(csv(s.assignedToName())).append(',')
+                        .append(s.daysWaiting() == null ? "" : s.daysWaiting()).append(',')
+                        .append(s.submittedAt() == null ? "" : s.submittedAt().toString()).append('\n');
+                rows++;
+            }
+            page++;
+            if (page >= chunk.totalPages()) {
+                break;
+            }
+        }
+        return out.toString();
+    }
+
+    private static String csv(String value) {
+        if (value == null) {
+            return "";
+        }
+        String v = value;
+        if (!v.isEmpty() && "=+-@\t\r".indexOf(v.charAt(0)) >= 0) {
+            v = "'" + v;
+        }
+        return '"' + v.replace("\"", "\"\"") + '"';
+    }
+
     public DocumentFile openDocumentForStaff(String applicationId, String documentId) {
         User staff = requireStaff();
         CollectorApplication app = find(applicationId);
@@ -638,13 +897,127 @@ public class CollectorApplicationService {
 
     private StaffDetail detail(CollectorApplication app, User staff) {
         User account = users.findById(app.getUserId()).orElse(null);
-        return mapper.toStaffDetail(app, account, staff.getRole() == Role.ADMIN);
+        return mapper.toStaffDetail(app, account, REVIEWER_ROLES.contains(staff.getRole()),
+                ASSIGNER_ROLES.contains(staff.getRole()), flags(app, account));
+    }
+
+    /** Things a reviewer should look at twice. Each line is plain words, never a verdict. */
+    private List<String> flags(CollectorApplication app, User account) {
+        List<String> flags = new ArrayList<>();
+        if (app.getIdNumberKey() != null && app.getIdType() != null) {
+            mongo.find(new Query(new Criteria().andOperator(
+                            Criteria.where("idNumberKey").is(app.getIdNumberKey()),
+                            Criteria.where("idType").is(app.getIdType()),
+                            Criteria.where("userId").ne(app.getUserId()),
+                            Criteria.where("status").nin(ApplicationStatus.DRAFT, ApplicationStatus.WITHDRAWN))).limit(3),
+                            CollectorApplication.class)
+                    .forEach(o -> flags.add("The same ID number is on application " + o.getReferenceNumber() + " ("
+                            + o.getApplicantName() + ", " + o.getStatus().label().toLowerCase(Locale.ENGLISH) + ")."));
+        }
+        if (app.getPayoutAccountNumber() != null) {
+            mongo.find(new Query(new Criteria().andOperator(
+                            Criteria.where("payoutAccountNumber").is(app.getPayoutAccountNumber()),
+                            Criteria.where("userId").ne(app.getUserId()),
+                            Criteria.where("status").nin(ApplicationStatus.DRAFT, ApplicationStatus.WITHDRAWN))).limit(3),
+                            CollectorApplication.class)
+                    .forEach(o -> flags.add("The same payout account is on application " + o.getReferenceNumber() + " ("
+                            + o.getApplicantName() + ")."));
+        }
+        String state = ApplicationMapper.identityState(app);
+        IdentityCheck check = app.getIdentityCheck();
+        switch (state) {
+            case "NOT_CHECKED" -> {
+                if (identityChecks.ready()) {
+                    flags.add("The automatic identity check was not run.");
+                }
+            }
+            case "CHECK_FAILED" -> flags.add("The automatic identity check did not pass: " + check.getChecks().stream()
+                    .filter(c -> !c.isPassed()).map(CheckLine::getTitle).collect(Collectors.joining(", ")) + ".");
+            case "NEEDS_NUMBER" -> flags.add("The automatic check could not pick out the document number.");
+            case "MANUAL" -> flags.add("The applicant asked for a hand check of the identity document.");
+            default -> {
+            }
+        }
+        if (check != null && check.getExpiresAt() != null && check.getExpiresAt().isBefore(LocalDate.now().plusDays(90))) {
+            flags.add("The identity document expires on " + check.getExpiresAt() + ".");
+        }
+        if (app.getDateOfBirth() != null && Period.between(app.getDateOfBirth(), LocalDate.now()).getYears() < 18) {
+            flags.add("The applicant is under 18.");
+        }
+        if (account == null) {
+            flags.add("The applicant's account could not be found.");
+        } else {
+            if (account.getProfilePictureUrl() == null || account.getProfilePictureUrl().isBlank()) {
+                flags.add("The account has no profile picture, so there is no face to compare with the ID photo.");
+            }
+            if (!account.isVerified()) {
+                flags.add("The email address on the account is not verified.");
+            }
+        }
+        if (app.getAttemptNumber() > 1) {
+            flags.add("The applicant has applied before (attempt " + app.getAttemptNumber() + ").");
+        }
+        return flags;
+    }
+
+    /** How many other people have an active application with this document. The key looks like TYPE:NUMBER. */
+    private long holdersOfKey(String userId, String key) {
+        int colon = key.indexOf(':');
+        if (colon < 0) {
+            return 0;
+        }
+        IdentityDocumentType type;
+        try {
+            type = IdentityDocumentType.valueOf(key.substring(0, colon));
+        } catch (IllegalArgumentException e) {
+            return 0;
+        }
+        Query query = new Query(new Criteria().andOperator(
+                Criteria.where("idNumberKey").is(key.substring(colon + 1)),
+                Criteria.where("idType").is(type),
+                Criteria.where("userId").ne(userId),
+                Criteria.where("status").in(ApplicationStatus.SUBMITTED, ApplicationStatus.PROCESSING,
+                        ApplicationStatus.MORE_INFO_NEEDED, ApplicationStatus.VERIFIED, ApplicationStatus.ACCEPTED)));
+        return mongo.findDistinct(query, "userId", CollectorApplication.class, String.class).size();
+    }
+
+    private static String keyOf(String idNumber) {
+        if (idNumber == null) {
+            return null;
+        }
+        String key = java.text.Normalizer.normalize(idNumber, java.text.Normalizer.Form.NFD)
+                .toUpperCase(Locale.ENGLISH).replaceAll("[^A-Z0-9]", "");
+        return key.isEmpty() ? null : key;
+    }
+
+    /** Forgets the identity result when the document or the number it was checked against changes. */
+    private void resetIdentity(CollectorApplication app, User actor) {
+        if (app.getIdentityCheck() == null && app.getIdentityReview() == null) {
+            return;
+        }
+        app.setIdentityCheck(null);
+        app.setIdentityReview(null);
+        track(app, "IDENTITY", "Identity details changed, the document will be checked again", null, null, actor,
+                "APPLICANT", false);
+    }
+
+    private ApplicationDocument documentOfType(CollectorApplication app, DocumentType type) {
+        return app.getDocuments() == null ? null
+                : app.getDocuments().stream().filter(d -> d.getType() == type).findFirst().orElse(null);
     }
 
     private User currentUser() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         if (auth == null || !(auth.getPrincipal() instanceof User user)) {
             throw new CustomException("Please sign in to continue.");
+        }
+        return user;
+    }
+
+    private User requireReviewer() {
+        User user = currentUser();
+        if (!REVIEWER_ROLES.contains(user.getRole())) {
+            throw new CustomException("Only Administrators, Operations and Finance can review and decide applications.");
         }
         return user;
     }
@@ -729,6 +1102,11 @@ public class CollectorApplicationService {
                 "Based on " + previous.getReferenceNumber(), user, "APPLICANT", "REAPPLY", null, false);
 
         List<String> carried = carryOverDocuments(previous, app);
+        if (previous.getIdentityReview() != null && "CONFIRMED".equals(previous.getIdentityReview().getStatus())
+                && documentOfType(app, DocumentType.ID_FRONT) != null) {
+            app.setIdentityCheck(previous.getIdentityCheck());
+            app.setIdentityReview(previous.getIdentityReview());
+        }
         if (!carried.isEmpty()) {
             addHistory(app, null, ApplicationStatus.DRAFT, "Verified documents carried over",
                     "Copied from " + previous.getReferenceNumber() + ". They do not need to be uploaded again.",
@@ -753,6 +1131,7 @@ public class CollectorApplicationService {
     private void copyDetails(CollectorApplication from, CollectorApplication to) {
         to.setIdType(from.getIdType());
         to.setIdNumber(from.getIdNumber());
+        to.setIdNumberKey(from.getIdNumberKey());
         to.setTaxId(from.getTaxId());
         to.setDateOfBirth(from.getDateOfBirth());
         to.setAlternatePhone(from.getAlternatePhone());
@@ -958,7 +1337,7 @@ public class CollectorApplicationService {
         String normalized = PhoneNumbers.normalize(cleaned, countryCode);
         if (normalized == null) {
             throw new CustomException("Please enter a valid phone number for your " + label
-                    + ". Start with your country code, for example +254712345678"
+                    + ". Start with your country code, for example +12025550123"
                     + (countryCode == null ? ", or choose your country first." : "."));
         }
         return normalized;
@@ -988,8 +1367,10 @@ public class CollectorApplicationService {
         if (in.idNumber() != null) {
             String id = clean(in.idNumber());
             app.setIdNumber(id == null ? null : id.toUpperCase(Locale.ENGLISH).replaceAll("\\s+", " "));
+            app.setIdNumberKey(keyOf(app.getIdNumber()));
             if (app.getIdNumber() != null && idUsedElsewhere(app)) {
                 app.setIdNumber(null);
+                app.setIdNumberKey(null);
                 throw new CustomException("This ID number is already used in another application. If you think this is a mistake, please contact support.");
             }
         }

@@ -619,6 +619,10 @@ Configuration is loaded from `.env` at startup (via `spring.config.import`), fal
 | `COLLECTOR_APPLICATION_STAFF_PAGE_PATH` | App route staff open from the "application resubmitted" email |
 | `COLLECTOR_APPLICATION_REAPPLY_COOLDOWN_DAYS` | Days a rejected applicant must wait. `0` means no wait |
 | `COLLECTOR_APPLICATION_MAX_ATTEMPTS` | Most applications one person may make. `0` means no limit |
+| `PROFILE_PICTURE_FOLDER`, `PROFILE_PICTURE_MAX_MB`, `PROFILE_PICTURE_MAX_EDGE_PX` | Where profile pictures live inside the configured storage, the upload limit, and the longest side they are shrunk to |
+| `PUBLIC_BASE_URL` | Public address of this service, used to build profile picture links. Empty uses the address of the request |
+| `ID_VERIFICATION_ENABLED`, `ID_VERIFICATION_OCR_COMMAND`, `ID_VERIFICATION_OCR_LANGUAGES` | Switch the automatic identity document check on or off, the Tesseract command, and the language packs it reads with (joined by `+`) |
+| `ID_VERIFICATION_MAX_ATTEMPTS_PER_DAY`, `ID_VERIFICATION_MAX_ACCOUNTS_PER_DOCUMENT` | Tries one account may make in 24 hours, and how many accounts may share one document number (default 1) |
 
 `.env.example` lists every variable with comments, including the sign in alert and device settings described in [`docs/ACCOUNT_SECURITY.md`](docs/ACCOUNT_SECURITY.md).
 
@@ -860,7 +864,7 @@ A social-only account has no password. To let that person also sign in with emai
 
 ## <img src="docs/assets/icons/truck.svg" width="30" height="30" align="top" alt=""/> Collector Applications
 
-Customers who want to work as collectors apply inside Garbigo. They fill in a guided form, upload their documents, and submit. Staff review everything, and an administrator promotes the applicant with one click. The applicant is emailed at every change.
+Customers who want to work as collectors apply inside Garbigo. They fill in a guided form, upload their documents, check their ID with the automatic document check, and submit. Administrators, Operations and Finance review everything, confirm the identity by hand, and approve, reject or return the application with one click. The applicant is emailed at every change.
 
 ### How It Works
 
@@ -895,6 +899,17 @@ Applicants always see where they stand: a progress percentage, a plain-language 
 
 The full field list, every request and response, Postman steps, and error messages are in [docs/COLLECTOR_APPLICATIONS.md](docs/COLLECTOR_APPLICATIONS.md).
 
+### Identity Check and Review
+
+The ID document (national ID, passport, driving licence or residence permit) is checked twice.
+
+1. The applicant runs the automatic check from the app. The service reads the photos in memory and tests that they are sharp, well lit, unedited, readable, the right kind of document, carry the applicant's name and a document number (verified against the check digits of the machine readable lines when there are any), and are not expired, and that no other person already uses the same document. Pictures are thrown away. Only the outcome is kept, never the picture and never the number. After a failure the applicant sees what to fix, and after repeated failures can ask for a hand check.
+2. A team member opens the document and ticks five points: the photo matches the person, the name and number match, the document is not expired, and it looks genuine. Only then can the application become `VERIFIED`.
+
+The automatic check cannot prove a document is genuine against a national register, so the hand review is always required. Install Tesseract on the server to switch the automatic check on; without it every document goes straight to hand review.
+
+Staff also see flags that deserve a second look (the same ID number or payout account on another application, an ID that expires soon, no profile picture, an applicant under 18), can assign an application to a colleague, and can export the queue as CSV.
+
 ### Application Statuses
 
 | Status | Meaning | Set by |
@@ -904,8 +919,8 @@ The full field list, every request and response, Postman steps, and error messag
 | `PROCESSING` | A staff member is reviewing | Staff, or automatically on claim or first document review |
 | `MORE_INFO_NEEDED` | The applicant must fix something and submit again | Staff (note required) |
 | `VERIFIED` | All required documents and details are verified | Staff |
-| `ACCEPTED` | Promoted. The account is now a `COLLECTOR` | Admin, through the promote action only |
-| `REJECTED` | Closed. The applicant may start a new application | Staff (reason required) |
+| `ACCEPTED` | Approved. The account is now a `COLLECTOR` | Admin, Operations or Finance, through the approve action only |
+| `REJECTED` | Closed. The applicant may start a new application | Admin, Operations or Finance (reason required) |
 | `WITHDRAWN` | Cancelled by the applicant | Applicant |
 
 Each uploaded document has its own review status: `PENDING`, `VERIFIED`, or `REJECTED` with a reason. An application cannot be moved to `VERIFIED` until every required document is verified.

@@ -34,10 +34,12 @@ public class UserService {
     private final MongoTemplate mongoTemplate;
     private final AdminRoleService adminRoleService;
     private final SecurityAuditService audit;
+    private final ProfilePictureService profilePictures;
 
     public UserService(UserRepository userRepository, Cloudinary cloudinary,
                        PasswordEncoder passwordEncoder, AuthService authService, ModelMapper modelMapper,
-                       MongoTemplate mongoTemplate, AdminRoleService adminRoleService, SecurityAuditService audit) {
+                       MongoTemplate mongoTemplate, AdminRoleService adminRoleService, SecurityAuditService audit,
+                       ProfilePictureService profilePictures) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.authService = authService;
@@ -45,6 +47,7 @@ public class UserService {
         this.mongoTemplate = mongoTemplate;
         this.adminRoleService = adminRoleService;
         this.audit = audit;
+        this.profilePictures = profilePictures;
     }
 
     public UserDto getCurrentUserDto(String userId) {
@@ -76,8 +79,11 @@ public class UserService {
                     throw new CustomException("Please upload an image file for your profile picture.");
                 }
 
-                String url = authService.uploadProfilePicture(request.getProfilePicture());
-                user.setProfilePictureUrl(url);
+                if (profilePictures.available()) {
+                    profilePictures.store(user, request.getProfilePicture());
+                } else {
+                    user.setProfilePictureUrl(authService.uploadProfilePicture(request.getProfilePicture()));
+                }
             } catch (CustomException e) {
                 throw e;
             } catch (Exception e) {

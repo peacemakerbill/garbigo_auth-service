@@ -1,5 +1,6 @@
 package com.garbigo.auth.config;
 
+import com.garbigo.auth.idverify.IdVerificationProperties;
 import com.garbigo.auth.security.AdminEmailPolicy;
 import com.garbigo.auth.security.AttemptStore;
 import com.garbigo.auth.security.LoginThrottle;
@@ -13,7 +14,7 @@ import org.springframework.data.redis.core.RedisTemplate;
 import java.time.Duration;
 
 @Configuration
-@EnableConfigurationProperties({SecurityProperties.class, AdminSeedProperties.class})
+@EnableConfigurationProperties({SecurityProperties.class, AdminSeedProperties.class, IdVerificationProperties.class})
 public class SecurityBeansConfig {
 
     @Bean

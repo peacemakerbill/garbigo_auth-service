@@ -1,8 +1,11 @@
 package com.garbigo.auth.controller;
 
 import com.garbigo.auth.dto.ApplicationDtos.ApplicationDetails;
+import com.garbigo.auth.dto.ApplicationDtos.AssignRequest;
 import com.garbigo.auth.dto.ApplicationDtos.ApplicationResponse;
 import com.garbigo.auth.dto.ApplicationDtos.DocumentReviewRequest;
+import com.garbigo.auth.dto.ApplicationDtos.IdentityCheckRequest;
+import com.garbigo.auth.dto.ApplicationDtos.IdentityReviewRequest;
 import com.garbigo.auth.dto.ApplicationDtos.MyApplicationResponse;
 import com.garbigo.auth.dto.ApplicationDtos.MyApplicationSummary;
 import com.garbigo.auth.dto.ApplicationDtos.NoteRequest;
@@ -10,6 +13,7 @@ import com.garbigo.auth.dto.ApplicationDtos.OptionsView;
 import com.garbigo.auth.dto.ApplicationDtos.PageResult;
 import com.garbigo.auth.dto.ApplicationDtos.PromoteRequest;
 import com.garbigo.auth.dto.ApplicationDtos.RequirementView;
+import com.garbigo.auth.dto.ApplicationDtos.ReviewerView;
 import com.garbigo.auth.dto.ApplicationDtos.StaffDetail;
 import com.garbigo.auth.dto.ApplicationDtos.StaffSummary;
 import com.garbigo.auth.dto.ApplicationDtos.StatsView;
@@ -109,6 +113,17 @@ public class CollectorApplicationController {
         return file(service.openMyDocument(documentId));
     }
 
+    @PostMapping("/me/identity-check")
+    public ResponseEntity<ApplicationResponse> checkMyIdentity(
+            @Valid @RequestBody(required = false) IdentityCheckRequest request) {
+        return ResponseEntity.ok(service.checkMyIdentity(request == null ? null : request.idNumber()));
+    }
+
+    @PostMapping("/me/identity-check/manual")
+    public ResponseEntity<ApplicationResponse> askForManualIdentityCheck() {
+        return ResponseEntity.ok(service.requestManualIdentityCheck());
+    }
+
     @PostMapping("/me/submit")
     public ResponseEntity<ApplicationResponse> submit() {
         return ResponseEntity.ok(service.submit());
@@ -146,6 +161,34 @@ public class CollectorApplicationController {
                 unassigned, assignedTo, submittedFrom, submittedTo, sortBy, direction, page, size)));
     }
 
+    @GetMapping("/reviewers")
+    public ResponseEntity<List<ReviewerView>> reviewers() {
+        return ResponseEntity.ok(service.reviewers());
+    }
+
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(
+            @RequestParam(required = false) String q,
+            @RequestParam(required = false) List<ApplicationStatus> status,
+            @RequestParam(required = false) VehicleType vehicleType,
+            @RequestParam(required = false) String country,
+            @RequestParam(required = false) String region,
+            @RequestParam(required = false) ServiceType serviceType,
+            @RequestParam(required = false) Boolean unassigned,
+            @RequestParam(required = false) String assignedTo,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate submittedFrom,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate submittedTo) {
+        String csv = service.exportCsv(new SearchParams(q, status, vehicleType, country, region, serviceType,
+                unassigned, assignedTo, submittedFrom, submittedTo, "submittedAt", "asc", 0, 100));
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType("text/csv; charset=UTF-8"))
+                .header(HttpHeaders.CONTENT_DISPOSITION,
+                        ContentDisposition.attachment().filename("collector-applications.csv", StandardCharsets.UTF_8).build().toString())
+                .header("X-Content-Type-Options", "nosniff")
+                .cacheControl(CacheControl.noStore())
+                .body(csv.getBytes(StandardCharsets.UTF_8));
+    }
+
     @GetMapping("/stats")
     public ResponseEntity<StatsView> stats() {
         return ResponseEntity.ok(service.stats());
@@ -171,6 +214,17 @@ public class CollectorApplicationController {
     public ResponseEntity<StaffDetail> reviewDocument(@PathVariable String id, @PathVariable String documentId,
                                                       @Valid @RequestBody DocumentReviewRequest request) {
         return ResponseEntity.ok(service.reviewDocument(id, documentId, request));
+    }
+
+    @PutMapping("/{id}/identity-review")
+    public ResponseEntity<StaffDetail> reviewIdentity(@PathVariable String id,
+                                                      @Valid @RequestBody IdentityReviewRequest request) {
+        return ResponseEntity.ok(service.reviewIdentity(id, request));
+    }
+
+    @PutMapping("/{id}/assign")
+    public ResponseEntity<StaffDetail> assign(@PathVariable String id, @RequestBody(required = false) AssignRequest request) {
+        return ResponseEntity.ok(service.assign(id, request == null ? null : request.reviewerId()));
     }
 
     @GetMapping("/{id}/documents/{documentId}/file")

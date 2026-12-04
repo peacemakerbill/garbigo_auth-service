@@ -4,6 +4,7 @@ public enum IdentityDocumentType {
 
     NATIONAL_ID("National ID card", true),
     PASSPORT("Passport", false),
+    DRIVING_LICENCE("Driving licence", true),
     RESIDENCE_PERMIT("Residence permit", true),
     OTHER_GOVERNMENT_ID("Other government photo ID", true);
 
