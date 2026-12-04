@@ -17,13 +17,17 @@
                        style="background-color:#ffffff; border:1px solid #dfe8e2; border-radius:16px; overflow:hidden;">
 
                     <th:block th:if="${signInEvent}">
-                        <th:block th:replace="~{emails/layout :: banner('Sign-in alert', ${heading}, ${tone})}"></th:block>
+                        <th:block th:with="bannerIcon=${tone == 'danger'} ? 'alert' : 'shield'">
+                            <th:block th:replace="~{emails/layout :: banner('Sign-in alert', ${heading}, ${tone}, ${bannerIcon})}"></th:block>
+                        </th:block>
                     </th:block>
                     <th:block th:if="${!signInEvent and adminEvent}">
-                        <th:block th:replace="~{emails/layout :: banner('Administrator access', ${heading}, ${tone})}"></th:block>
+                        <th:block th:replace="~{emails/layout :: banner('Administrator access', ${heading}, ${tone}, 'user')}"></th:block>
                     </th:block>
                     <th:block th:if="${!signInEvent and !adminEvent}">
-                        <th:block th:replace="~{emails/layout :: banner('Account security', ${heading}, ${tone})}"></th:block>
+                        <th:block th:with="bannerIcon=${tone == 'danger'} ? 'alert' : 'shield'">
+                            <th:block th:replace="~{emails/layout :: banner('Account security', ${heading}, ${tone}, ${bannerIcon})}"></th:block>
+                        </th:block>
                     </th:block>
 
                     <tr>

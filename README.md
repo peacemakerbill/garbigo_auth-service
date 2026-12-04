@@ -1,103 +1,137 @@
 <p align="center">
-  <img src="docs/assets/banner.svg" width="100%" alt="Garbigo Auth Service"/>
+  <img src="docs/assets/banner.svg" width="100%" alt="Garbigo Auth Service: accounts, tokens, roles and collector applications"/>
 </p>
 
 <div align="center">
 
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=220&section=header&text=Garbigo%20Auth%20Service&fontSize=45&fontColor=ffffff&fontAlignY=35&animation=fadeIn&desc=Authentication%20and%20Identity%20Microservice%20for%20the%20Garbigo%20Platform&descAlignY=60&descSize=18" alt="Garbigo Auth Service banner" width="100%"/>
+[![Java 21](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](https://openjdk.org/projects/jdk/21/)
+[![Spring Boot 4.x](https://img.shields.io/badge/Spring_Boot-4.x-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![Spring Security JWT](https://img.shields.io/badge/Spring_Security-JWT-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white)](#security-highlights)
+[![MongoDB Spring Data](https://img.shields.io/badge/MongoDB-Spring_Data-47A248?style=for-the-badge&logo=mongodb&logoColor=white)](https://www.mongodb.com)
+[![Redis revocation](https://img.shields.io/badge/Redis-revocation-DC382D?style=for-the-badge&logo=redis&logoColor=white)](https://redis.io)
 
-<img src="https://wsrv.nl/?url=github.com/peacemakerbill.png&w=140&h=140&fit=cover&mask=circle&output=png" width="140" height="140" alt="Author avatar"/>
+![RabbitMQ events](https://img.shields.io/badge/RabbitMQ-events-FF6600?style=flat-square&logo=rabbitmq&logoColor=white)
+![Cloudinary pictures](https://img.shields.io/badge/Cloudinary-pictures-3448C5?style=flat-square&logo=cloudinary&logoColor=white)
+![OAuth Google, Facebook, GitHub](https://img.shields.io/badge/OAuth-Google,_Facebook,_GitHub-0A3B30?style=flat-square&logo=oauth&logoColor=white)
+![Maven wrapper](https://img.shields.io/badge/Maven-wrapper-C71A36?style=flat-square&logo=apachemaven&logoColor=white)
+[![Postman collection](https://img.shields.io/badge/Postman-collection-FF6C37?style=flat-square&logo=postman&logoColor=white)](#console-and-postman)
+![Port 8080](https://img.shields.io/badge/Port-8080-D9962B?style=flat-square)
+[![Last commit](https://img.shields.io/github/last-commit/peacemakerbill/garbigo_auth-service?style=flat-square&color=0C7A5B)](https://github.com/peacemakerbill/garbigo_auth-service/commits/main)
+[![Issues](https://img.shields.io/github/issues/peacemakerbill/garbigo_auth-service?style=flat-square&color=0C7A5B)](https://github.com/peacemakerbill/garbigo_auth-service/issues)
+[![Stars](https://img.shields.io/github/stars/peacemakerbill/garbigo_auth-service?style=flat-square&color=0C7A5B)](https://github.com/peacemakerbill/garbigo_auth-service/stargazers)
 
-<a href="https://readme-typing-svg.demolab.com/">
-  <img src="https://readme-typing-svg.demolab.com/?font=Orbitron&weight=700&size=26&pause=1000&color=2E7D32&center=true&vCenter=true&width=800&lines=Connecting+Clients+and+Waste+Collectors+Efficiently" alt="Tagline"/>
-</a>
-
-<a href="https://readme-typing-svg.demolab.com/">
-  <img src="https://readme-typing-svg.demolab.com/?font=JetBrains+Mono&weight=500&size=20&pause=1200&color=2E7D32&center=true&vCenter=true&width=700&lines=JWT+Authentication+with+Redis-backed+Revocation;Google+%2F+Facebook+%2F+GitHub+Social+Sign-In;Role-Based+Access+Control+%7C+Rate+Limiting+%7C+Email+Verification;Built+on+Spring+Boot+4.1.1+%2B+Java+21" alt="Typing SVG"/>
-</a>
-
-<br/>
-
-[![Java](https://img.shields.io/badge/Java-21-ED8B00?style=for-the-badge&logo=openjdk&logoColor=white)](#tech-stack)
-[![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.1-6DB33F?style=for-the-badge&logo=springboot&logoColor=white)](#tech-stack)
-[![Spring Security](https://img.shields.io/badge/Spring%20Security-6DB33F?style=for-the-badge&logo=springsecurity&logoColor=white)](#security-highlights)
-[![MongoDB](https://img.shields.io/badge/MongoDB-4EA94B?style=for-the-badge&logo=mongodb&logoColor=white)](#tech-stack)
-[![Redis](https://img.shields.io/badge/Redis-DC382D?style=for-the-badge&logo=redis&logoColor=white)](#tech-stack)
-[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-FF6600?style=for-the-badge&logo=rabbitmq&logoColor=white)](#tech-stack)
-[![JWT](https://img.shields.io/badge/JWT-black?style=for-the-badge&logo=jsonwebtokens)](#security-highlights)
-[![Maven](https://img.shields.io/badge/Maven-C71A36?style=for-the-badge&logo=apachemaven&logoColor=white)](#getting-started)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](#license)
-
-<br/>
-
-[![Cloudinary](https://img.shields.io/badge/Cloudinary-3448C5?style=for-the-badge&logo=cloudinary&logoColor=white)](#tech-stack)
-[![Thymeleaf](https://img.shields.io/badge/Thymeleaf-005F0F?style=for-the-badge&logo=thymeleaf&logoColor=white)](#tech-stack)
-[![Google](https://img.shields.io/badge/Google%20Sign--In-4285F4?style=for-the-badge&logo=google&logoColor=white)](#tech-stack)
-[![Facebook](https://img.shields.io/badge/Facebook%20Login-1877F2?style=for-the-badge&logo=facebook&logoColor=white)](#tech-stack)
-[![GitHub OAuth](https://img.shields.io/badge/GitHub%20OAuth-181717?style=for-the-badge&logo=github&logoColor=white)](#tech-stack)
-[![Postman](https://img.shields.io/badge/Postman-FF6C37?style=for-the-badge&logo=postman&logoColor=white)](#api-reference)
-
-<br/>
-
-[![GitHub stars](https://img.shields.io/github/stars/peacemakerbill/garbigo_auth-service?style=for-the-badge&color=gold)](https://github.com/peacemakerbill/garbigo_auth-service/stargazers)
-[![GitHub forks](https://img.shields.io/github/forks/peacemakerbill/garbigo_auth-service?style=for-the-badge&color=blue)](https://github.com/peacemakerbill/garbigo_auth-service/network/members)
-[![GitHub issues](https://img.shields.io/github/issues/peacemakerbill/garbigo_auth-service?style=for-the-badge&color=red)](https://github.com/peacemakerbill/garbigo_auth-service/issues)
-[![Last commit](https://img.shields.io/github/last-commit/peacemakerbill/garbigo_auth-service?style=for-the-badge)](https://github.com/peacemakerbill/garbigo_auth-service/commits/main)
-[![Repo size](https://img.shields.io/github/repo-size/peacemakerbill/garbigo_auth-service?style=for-the-badge)](https://github.com/peacemakerbill/garbigo_auth-service)
+**[Quick start](#quick-start)** &nbsp;|&nbsp; **[Platform](#at-a-glance)** &nbsp;|&nbsp; **[Features](#features)** &nbsp;|&nbsp; **[API](#api-reference)** &nbsp;|&nbsp; **[Security](#account-security)** &nbsp;|&nbsp; **[Social login](#social-login-setup)** &nbsp;|&nbsp; **[Configuration](#environment-variables)** &nbsp;|&nbsp; **[Troubleshooting](#troubleshooting)**
 
 </div>
 
-<br/>
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-## Menu
+**Garbigo Auth Service** answers one question for the whole Garbigo smart waste platform: who is this? It owns sign up and sign in with email or Google, Facebook and GitHub, email verification and password recovery, profiles and roles, the social layer of follows, likes and reviews, and the application process that turns a client into a verified collector. It issues the JWTs that every other Garbigo service trusts, and it is the only place that stores accounts. It is a Spring Boot service on port **8080**.
 
-- [Overview](#overview)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Architecture](#architecture)
-- [Sequence Diagrams](#sequence-diagrams)
-  - [Sign Up and Email Verification](#sign-up-and-email-verification)
-  - [Sign In](#sign-in)
-  - [Social Login Google and Facebook](#social-login-google-and-facebook)
-  - [Social Login GitHub](#social-login-github)
-  - [Logout and Token Revocation](#logout-and-token-revocation)
-  - [Forgot Password](#forgot-password)
-- [API Reference](#api-reference)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [Social Login Setup](#social-login-setup)
-  - [The Test Console](#the-test-console)
-  - [Google Setup and Testing](#google-setup-and-testing)
-  - [Facebook Setup and Testing](#facebook-setup-and-testing)
-  - [GitHub Setup and Testing](#github-setup-and-testing)
-  - [Verifying a Social Login](#verifying-a-social-login)
-- [Collector Applications](#collector-applications)
-  - [How It Works](#how-it-works)
-  - [Application Statuses](#application-statuses)
-  - [Required Documents](#required-documents)
-  - [File Storage Setup](#file-storage-setup)
-- [Project Structure](#project-structure)
-- [Security Highlights](#security-highlights)
-- [Roadmap](#roadmap)
-- [Contributing](#contributing)
-- [License](#license)
-- [Author](#author)
+<img src="docs/assets/platform.svg" width="100%" alt="The Garbigo platform: the Flutter app talks to the auth, collection, messenger, wallet and C2B services. This service is highlighted."/>
 
-<br/>
+<a id="at-a-glance"></a>
 
-## Overview
+## <img src="docs/assets/icons/target.svg" width="30" height="30" align="top" alt=""/> At a glance
 
-**Garbigo Auth Service** is the authentication and identity microservice powering **Garbigo**, a Smart Garbage SaaS platform connecting clients with waste collectors. It owns everything related to *who a user is*: sign up, sign in, social login, email verification, password recovery, profile management, roles, and the social layer (follows, likes, reviews, profile views) that sits on top of a user's identity.
+| | |
+|---|---|
+| **Service** | `garbigo_auth-service` |
+| **Port** | `8080`. Console at `/console/`, health at `/health` |
+| **Stack** | Java 21, Spring Boot 4.2, Spring Security, Spring Data MongoDB and Redis, Redisson, Spring AMQP, Thymeleaf |
+| **Data** | MongoDB database `garbigo_auth`. Redis for the token denylist, live location and rate limits |
+| **Issues** | HS256 JWTs with `sub` (username), `userId`, `jti`, `iat`, `exp`. The `JWT_SECRET` is shared with every other service |
+| **Roles** | `CLIENT`, `COLLECTOR`, `ADMIN`, `OPERATIONS`, `FINANCE`, `SUPPORT` |
+| **Used by** | `garbigo_flutter_frontend`, and `garbigo-collection-service`, `garbigo-messenger-service`, `garbigo-wallet-service` through the directory and internal endpoints |
+| **Needs** | MongoDB, Redis, RabbitMQ, SMTP, Cloudinary |
 
-It's built as a standalone Spring Boot service, designed to sit behind an API gateway alongside Garbigo's other microservices, issuing and validating the JWTs that the rest of the platform trusts.
 
-<br/>
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-## Features
+<a id="quick-start"></a>
+
+## <img src="docs/assets/icons/rocket.svg" width="30" height="30" align="top" alt=""/> Quick start
+
+<img src="docs/assets/quickstart.svg" width="100%" alt="Three steps: clone, configure, run"/>
+
+### What you need
+
+| Tool | Version | Check with |
+|---|---|---|
+| Java | 21 or newer | `java -version` |
+| Maven | the wrapper `./mvnw` is included | `./mvnw -v` |
+| MongoDB | 6 or newer | `mongosh --eval "db.runCommand({ping:1})"` |
+| Redis | 7 or newer | `redis-cli ping` |
+| RabbitMQ | 3.12 or newer | `rabbitmqctl status` |
+| An SMTP account | Gmail with an app password works | needed for verification and reset emails |
+| Cloudinary account | free tier is enough | profile pictures |
+
+Social sign in providers (Google, Facebook, GitHub) are optional. Leave their variables empty to switch a provider off. Start the three data services with Docker if you do not have them:
+
+```bash
+docker run -d --name garbigo-mongo  -p 27017:27017 mongo:8
+docker run -d --name garbigo-redis  -p 6379:6379 redis:7
+docker run -d --name garbigo-rabbit -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+```
+
+### Run it
+
+```bash
+git clone https://github.com/peacemakerbill/garbigo_auth-service.git
+cd garbigo_auth-service
+cp .env.example .env     # then edit .env, see below
+./mvnw spring-boot:run
+```
+
+The service starts on <http://localhost:8080>. Check it:
+
+```bash
+curl http://localhost:8080/health
+```
+
+Open <http://localhost:8080/console/> for the built in console.
+
+### The values you must set first
+
+| `.env` variable | What to put |
+|---|---|
+| `JWT_SECRET` | A fresh random value: `openssl rand -base64 32`. **Every other Garbigo service must use the same one** |
+| `INTERNAL_API_KEY` | A fresh random value. Collection, wallet and messenger send it as `X-Internal-Api-Key`, so they need the same one |
+| `MONGODB_URI` | `mongodb://localhost:27017/garbigo_auth` |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Your SMTP login. For Gmail create an app password |
+| `CLOUDINARY_*` | The three values from your Cloudinary dashboard |
+| `APP_URL` | Where the app lives. Email buttons link back to it |
+| `STORAGE_ROOT` | A private folder for collector application documents, outside any web root |
+| `INITIAL_ADMIN_EMAILS` | The address of the first administrator. See [Account security](#account-security) |
+
+Write `.env` values without quotes and without trailing spaces. The file is read as a properties file, so quotes become part of the value.
+
+### Make the whole platform sign in with it
+
+| Service | Set these to the same values as here |
+|---|---|
+| Collection (`8081`) | `JWT_SECRET`, `INTERNAL_API_KEY`, `REDIS_*`, `RABBITMQ_*`, `AUTH_SERVICE_URL` |
+| Messenger (`8082`) | `JWT_SECRET`, `INTERNAL_API_KEY`, `AUTH_SERVICE_URL` |
+| Wallet (`8084`) | `JWT_SECRET`, `INTERNAL_API_KEY`, `AUTH_SERVICE_URL` |
+
+### First account
+
+```bash
+curl -X POST http://localhost:8080/auth/signup -H "Content-Type: application/json" \
+  -d '{"firstName":"Amina","lastName":"Otieno","username":"amina","email":"amina@example.com","password":"Str0ng-pass!","phoneNumber":"+254712345678"}'
+```
+
+Open the verification link from the email (or from the log if you have not set up SMTP), then sign in with `POST /auth/signin` to receive the token.
+
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="features"></a>
+
+## <img src="docs/assets/icons/bolt.svg" width="30" height="30" align="top" alt=""/> Features
 
 **Authentication**
 - Email + password sign up and sign in, with account-status-aware error messages (unverified / inactive / archived all get a distinct, actionable response)
-- Social sign-in via Google, Facebook, and GitHub — sign up and sign in are the same request; an unrecognized email creates the account
+- Social sign-in via Google, Facebook, and GitHub  -  sign up and sign in are the same request; an unrecognized email creates the account
 - Stateless JWT access tokens (`sub`, `userId`, `jti`, `iat`, `exp`) with a Redis-backed revocation denylist, so logout actually invalidates the token instead of just discarding it client-side
 - Email verification with resend, and forgot-password / reset-password flows, both backed by short-lived, single-use tokens
 - Change password for authenticated users
@@ -118,19 +152,23 @@ It's built as a standalone Spring Boot service, designed to sit behind an API ga
 
 **Social Layer**
 - Follow / unfollow, like / unlike, star ratings with written reviews
-- Profile view tracking — "who viewed me" and "who I viewed"
+- Profile view tracking  -  "who viewed me" and "who I viewed"
 - Aggregated per-user social stats (followers, following, likes, average rating)
 
 **Platform Concerns**
 - Role-based access control (`CLIENT`, `COLLECTOR`, `ADMIN`, `OPERATIONS`, `FINANCE`, `SUPPORT`)
-- Admin user management: create, update, archive, activate, verify — with safeguards against locking out the last admin
+- Admin user management: create, update, archive, activate, verify  -  with safeguards against locking out the last admin
 - Redis + Redisson-backed rate limiting
 - Consistent JSON error responses everywhere, with request validation (`@NotBlank`, `@Email`) surfaced as plain-language messages
 - Asynchronous email delivery and a `user-created` RabbitMQ event for downstream services to consume
 
 <br/>
 
-## Tech Stack
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="tech-stack"></a>
+
+## <img src="docs/assets/icons/package.svg" width="30" height="30" align="top" alt=""/> Tech Stack
 
 | Layer | Technology |
 |---|---|
@@ -151,17 +189,21 @@ It's built as a standalone Spring Boot service, designed to sit behind an API ga
 
 <br/>
 
-## Architecture
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="architecture"></a>
+
+## <img src="docs/assets/icons/layers.svg" width="30" height="30" align="top" alt=""/> Architecture
 
 ```mermaid
 flowchart TD
     Client["Client Apps (Web / Mobile)"] -->|"REST + Bearer JWT"| Auth[Garbigo Auth Service]
 
-    Auth --> Mongo[("MongoDB — Users, Tokens, Social Graph")]
-    Auth --> Redis[("Redis — JWT Denylist, Live Location, Rate Limits")]
-    Auth --> Rabbit[["RabbitMQ — user-created events"]]
-    Auth --> SMTP[/"SMTP — Verification & Reset Emails"/]
-    Auth --> Cloudinary[("Cloudinary — Profile Pictures")]
+    Auth --> Mongo[("MongoDB  -  Users, Tokens, Social Graph")]
+    Auth --> Redis[("Redis  -  JWT Denylist, Live Location, Rate Limits")]
+    Auth --> Rabbit[["RabbitMQ  -  user-created events"]]
+    Auth --> SMTP[/"SMTP  -  Verification & Reset Emails"/]
+    Auth --> Cloudinary[("Cloudinary  -  Profile Pictures")]
 
     Auth -.OAuth.-> Google["Google Sign-In"]
     Auth -.OAuth.-> Facebook["Facebook Login"]
@@ -172,7 +214,11 @@ flowchart TD
 
 <br/>
 
-## Sequence Diagrams
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="sequence-diagrams"></a>
+
+## <img src="docs/assets/icons/route.svg" width="30" height="30" align="top" alt=""/> Sequence Diagrams
 
 ### Sign Up and Email Verification
 
@@ -289,7 +335,7 @@ sequenceDiagram
     A-->>C: 200 { token, role, expiresAt }
 ```
 
-> GitHub is the odd one out: it never hands the client a ready-made token the way Google/Facebook do. The client only ever sees a short-lived, single-use `code` — exchanging it for a real access token has to happen server-side, since that step requires the client secret.
+> GitHub is the odd one out: it never hands the client a ready-made token the way Google/Facebook do. The client only ever sees a short-lived, single-use `code`  -  exchanging it for a real access token has to happen server-side, since that step requires the client secret.
 
 ### Logout and Token Revocation
 
@@ -344,7 +390,11 @@ sequenceDiagram
 
 <br/>
 
-## API Reference
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="api-reference"></a>
+
+## <img src="docs/assets/icons/code.svg" width="30" height="30" align="top" alt=""/> API Reference
 
 All endpoints are prefixed with the service's base URL.
 
@@ -353,7 +403,7 @@ All endpoints are prefixed with the service's base URL.
 ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) ADMIN role required &nbsp;&nbsp;
 ![Internal](https://img.shields.io/badge/-Internal-2196F3?style=flat-square) X-Internal-Api-Key header required, no user token
 
-**Auth** — `/auth`
+**Auth**  -  `/auth`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -369,7 +419,7 @@ All endpoints are prefixed with the service's base URL.
 | POST | `/auth/social/facebook` | ![Public](https://img.shields.io/badge/-Public-4CAF50?style=flat-square) | Sign up / sign in with Facebook |
 | POST | `/auth/social/github` | ![Public](https://img.shields.io/badge/-Public-4CAF50?style=flat-square) | Sign up / sign in with GitHub |
 
-**Users** — `/users`
+**Users**  -  `/users`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -383,7 +433,7 @@ All endpoints are prefixed with the service's base URL.
 | PUT / DELETE | `/users/{id}` | ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) | Update / delete a user |
 | PUT | `/users/{id}/archive`, `/unarchive`, `/activate`, `/deactivate`, `/verify`, `/unverify` | ![Admin](https://img.shields.io/badge/-Admin-9C27B0?style=flat-square) | Account status controls |
 
-**Social** — `/social`
+**Social**  -  `/social`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -395,7 +445,7 @@ All endpoints are prefixed with the service's base URL.
 | GET | `/social/reviews/{targetId}` | ![Auth](https://img.shields.io/badge/-Auth-EF5350?style=flat-square) | Reviews for a target |
 | GET | `/social/stats/{userId}` | ![Auth](https://img.shields.io/badge/-Auth-EF5350?style=flat-square) | Followers, following, likes, average rating |
 
-**Profile Views** — `/profile-views`
+**Profile Views**  -  `/profile-views`
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
@@ -403,7 +453,7 @@ All endpoints are prefixed with the service's base URL.
 | GET | `/profile-views/my-stats` | ![Auth](https://img.shields.io/badge/-Auth-EF5350?style=flat-square) | View statistics for the current user |
 | GET | `/profile-views/who-viewed-me`, `/who-i-viewed` | ![Auth](https://img.shields.io/badge/-Auth-EF5350?style=flat-square) | View history |
 
-**Collector Applications** — `/collector-applications`
+**Collector Applications**  -  `/collector-applications`
 
 Applicant endpoints, for signed-in `CLIENT` users:
 
@@ -436,54 +486,94 @@ Staff endpoints, for `ADMIN`, `OPERATIONS`, `FINANCE`, and `SUPPORT`:
 
 Request and response examples for every endpoint are in [docs/COLLECTOR_APPLICATIONS.md](docs/COLLECTOR_APPLICATIONS.md).
 
-**Internal** — `/internal` (service-to-service only)
+**Internal**  -  `/internal` (service-to-service only)
 
 | Method | Endpoint | Access | Description |
 |---|---|---|---|
 | GET | `/internal/users` | ![Internal](https://img.shields.io/badge/-Internal-2196F3?style=flat-square) | Full user data (everything except the password hash) for other microservices building a local read model |
 
-`Internal` endpoints authenticate exclusively via an `X-Internal-Api-Key` header matching the shared `INTERNAL_API_KEY` secret — not a user's JWT, and not gated by any business role, even `ADMIN`. See [Security Highlights](#security-highlights).
+`Internal` endpoints authenticate exclusively via an `X-Internal-Api-Key` header matching the shared `INTERNAL_API_KEY` secret  -  not a user's JWT, and not gated by any business role, even `ADMIN`. See [Security Highlights](#security-highlights).
 
 A ready-to-import Postman collection is included in the repository for quick exploration of every endpoint above.
 
 <br/>
 
-## Getting Started
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-### Prerequisites
+<a id="directory-and-internal-endpoints"></a>
 
-- Java 21+
-- Maven 3.9+
-- MongoDB, Redis, and RabbitMQ running locally (or reachable via the URLs you configure)
-- A Gmail (or other SMTP) account for outbound email
-- OAuth credentials for whichever social providers you want enabled (Google, Facebook, GitHub)
-- A Cloudinary account for profile picture storage
+## <img src="docs/assets/icons/plug.svg" width="30" height="30" align="top" alt=""/> Directory and internal endpoints
 
-### Installation
+Other Garbigo services read profiles and send email through the auth service, so they never hold user data of their own.
 
-```bash
-git clone https://github.com/peacemakerbill/garbigo_auth-service.git
-cd garbigo_auth-service
-cp .env.example .env
-```
+| Method | Path | Auth | Used by | Description |
+|---|---|---|---|---|
+| GET | `/directory/me` | JWT | Messenger, apps | The caller's own profile summary |
+| GET | `/directory/users/{id}` | JWT | Messenger | One user's summary |
+| GET | `/directory/users` | JWT | Messenger | Several users by id (`ids=a,b,c`) |
+| GET | `/directory/search` | JWT | Messenger | Find people by name, username or email |
+| GET | `/directory/me/following`, `/directory/me/followers` | JWT | Messenger | The caller's follow lists |
+| GET | `/directory/follows/{targetId}` | JWT | Messenger | Whether the caller follows a user |
+| GET | `/internal/users` | `X-Internal-Api-Key` | Collection | Page through every user for the local mirror |
+| GET | `/internal/users/{email}/details` | `X-Internal-Api-Key` | Wallet, C2B | One user's details by email |
+| GET | `/internal/users/validate-email/{email}` | `X-Internal-Api-Key` | Wallet | Whether an email belongs to an account |
+| POST | `/internal/notifications/email` | `X-Internal-Api-Key` | Messenger, Collection | Send a templated Garbigo email |
 
-Fill in `.env` with your own values (see [Environment Variables](#environment-variables) below), then run:
+A new account also publishes a `user-created` event to RabbitMQ (`RABBITMQ_QUEUE_USER_CREATED`). The collection service consumes it to fill its user mirror.
 
-```bash
-./mvnw spring-boot:run
-```
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-The service starts on `http://localhost:8080` by default. Confirm it's up:
+<a id="account-security"></a>
 
-```bash
-curl http://localhost:8080/health
-```
+## <img src="docs/assets/icons/shield.svg" width="30" height="30" align="top" alt=""/> Account security
 
-<br/>
+Beyond the sign in itself, the service watches how an account is used. The details, settings and limits are in [`docs/ACCOUNT_SECURITY.md`](docs/ACCOUNT_SECURITY.md) and the endpoints are in [`docs/AUTH_SERVICE_API.md`](docs/AUTH_SERVICE_API.md).
 
-## Environment Variables
+| Feature | What it does |
+|---|---|
+| Administrator provisioning | No admin password lives in code. `INITIAL_ADMIN_EMAILS` and `AUTO_ADMIN_EMAILS` decide who may become `ADMIN`, and up to three accounts can be created from `ADMIN_n_*` values in `.env` |
+| Sign in alerts | An email when a new device or place signs in, with a one click "this was not me" link |
+| Devices and sessions | `GET /security/devices` and `/security/sessions` list where the account is signed in. A device can be trusted, removed, or all other sessions revoked |
+| Suspicious sign in detection | Unusual places, repeated failures and rapid retries raise a security event and slow the account down |
+| Staff view | `GET /security/admin/events` and `POST /security/admin/users/{userId}/revoke-sessions` for administrators |
 
-Configuration is loaded from `.env` at startup (via `spring.config.import`), falling back to sane local defaults where one exists. Copy `.env.example` to `.env` and fill in real values — `.env` itself is git-ignored.
+| Endpoint | Description |
+|---|---|
+| `GET /security/devices`, `/security/devices/{id}` | Known devices |
+| `POST`, `DELETE /security/devices/{id}/trust` | Trust or untrust a device |
+| `DELETE /security/devices/{id}` | Forget a device |
+| `POST /security/devices/revoke-remembered` | Forget every remembered device |
+| `GET /security/sessions`, `DELETE /security/sessions/{id}` | List and end sessions |
+| `POST /security/sessions/revoke-others` | Sign out everywhere else |
+| `GET /security/activity` | Recent sign in activity |
+| `POST /security/actions/inspect`, `/report-unauthorized` | The "this was not me" flow from an email link |
+
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="email-templates"></a>
+
+## <img src="docs/assets/icons/mail.svg" width="30" height="30" align="top" alt=""/> Email templates
+
+Every email uses one Garbigo layout in `src/main/resources/templates/emails/`: the logo header, a tone strip (welcome, security, notice), a call to action button and a footer with the support address. Logos are attached as inline images, so they show in Gmail and Outlook without the reader loading remote pictures.
+
+| Template | Sent when |
+|---|---|
+| `verify-account.html` | After sign up, and on resend |
+| `reset-password.html` | After a forgot password request |
+| `security-notice.html` | New device or place, password change, revoked sessions |
+| `application-update.html` | Each change to a collector application |
+| `notice.html` | General notices, including the ones other services ask for through `/internal/notifications/email` |
+| `layout.html` | The shared frame all of the above use |
+
+Branding comes from `APP_NAME`, `APP_URL`, `SUPPORT_EMAIL`, `COMPANY_NAME` and `COMPANY_ADDRESS`.
+
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="environment-variables"></a>
+
+## <img src="docs/assets/icons/sliders.svg" width="30" height="30" align="top" alt=""/> Environment Variables
+
+Configuration is loaded from `.env` at startup (via `spring.config.import`), falling back to sane local defaults where one exists. Copy `.env.example` to `.env` and fill in real values  -  `.env` itself is git-ignored.
 
 | Variable | Purpose |
 |---|---|
@@ -512,7 +602,28 @@ Configuration is loaded from `.env` at startup (via `spring.config.import`), fal
 
 <br/>
 
-## Social Login Setup
+### Account security and administrators
+
+| Variable | Purpose |
+|---|---|
+| `INITIAL_ADMIN_EMAILS` | Comma separated. On every start a verified account with one of these addresses becomes `ADMIN`. If none exists an invitation email is sent |
+| `AUTO_ADMIN_EMAILS` | Comma separated. An account that proves it owns one of these addresses becomes `ADMIN` at that moment |
+| `SECURITY_ADMIN_INVITATION_RESEND_DAYS` | Days between invitation emails to the same address, default 7 |
+| `SECURITY_ADMIN_REGISTER_PATH` | App route the invitation email opens |
+| `SECURITY_ADMIN_VERIFICATION_REQUIRES_NEW_PASSWORD` | When `true`, a password set before the address was verified is discarded and the owner chooses a new one |
+| `ADMIN_SEED_ENABLED`, `ADMIN_SEED_MIN_PASSWORD_LENGTH` | Create admin accounts from `.env` on start, and the minimum length of their one time password |
+| `ADMIN_1_*`, `ADMIN_2_*`, `ADMIN_3_*` | Email, username, names, phone and one time password of up to three seeded admins. Sign in, change the password, then remove it from the file |
+| `COLLECTOR_APPLICATION_STAFF_PAGE_PATH` | App route staff open from the "application resubmitted" email |
+| `COLLECTOR_APPLICATION_REAPPLY_COOLDOWN_DAYS` | Days a rejected applicant must wait. `0` means no wait |
+| `COLLECTOR_APPLICATION_MAX_ATTEMPTS` | Most applications one person may make. `0` means no limit |
+
+`.env.example` lists every variable with comments, including the sign in alert and device settings described in [`docs/ACCOUNT_SECURITY.md`](docs/ACCOUNT_SECURITY.md).
+
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="social-login-setup"></a>
+
+## <img src="docs/assets/icons/users.svg" width="30" height="30" align="top" alt=""/> Social Login Setup
 
 Google, Facebook, and GitHub all follow the same pattern. Sign up and sign in are a single request: the client obtains a credential from the provider and posts it to this service, which verifies it with the provider and returns its own JWT. There is no separate registration step and no password involved.
 
@@ -730,7 +841,11 @@ After any successful social login, check the result the same way for all three p
 
 A social-only account has no password. To let that person also sign in with email and password, they use the forgot password flow, which sets one.
 
-## Collector Applications
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="collector-applications"></a>
+
+## <img src="docs/assets/icons/truck.svg" width="30" height="30" align="top" alt=""/> Collector Applications
 
 Customers who want to work as collectors apply inside Garbigo. They fill in a guided form, upload their documents, and submit. Staff review everything, and an administrator promotes the applicant with one click. The applicant is emailed at every change.
 
@@ -817,7 +932,11 @@ The service never connects to the NAS itself and never mounts anything. The host
 
 <br/>
 
-## Project Structure
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="project-structure"></a>
+
+## <img src="docs/assets/icons/folder.svg" width="30" height="30" align="top" alt=""/> Project Structure
 
 ```
 src/main/java/com/garbigo/auth
@@ -839,13 +958,17 @@ src/main/resources
 
 <br/>
 
-## Security Highlights
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-- **Stateless JWTs, but genuinely revocable.** Logging out writes the token's `jti` into a Redis denylist with a TTL equal to its remaining validity — no cleanup job needed, and a revoked token is rejected before signature/expiry checks even run.
-- **Account status is checked before anything else.** Unverified, deactivated, and archived accounts each get a distinct, specific message on sign-in — deliberately more informative than a generic failure, since a legitimate owner needs to know what to do next.
+<a id="security-highlights"></a>
+
+## <img src="docs/assets/icons/shield.svg" width="30" height="30" align="top" alt=""/> Security Highlights
+
+- **Stateless JWTs, but genuinely revocable.** Logging out writes the token's `jti` into a Redis denylist with a TTL equal to its remaining validity  -  no cleanup job needed, and a revoked token is rejected before signature/expiry checks even run.
+- **Account status is checked before anything else.** Unverified, deactivated, and archived accounts each get a distinct, specific message on sign-in  -  deliberately more informative than a generic failure, since a legitimate owner needs to know what to do next.
 - **Enumeration-conscious where it matters.** Wrong password and unknown email return the identical generic message; Spring Security's own `DaoAuthenticationProvider` behavior is relied on rather than re-implemented.
 - **No plaintext secrets in source control.** Configuration is environment-variable driven end to end.
-- **Consistent, human-readable error responses.** Every failure path — validation, business rule, or unexpected exception — returns clean JSON, never a raw stack trace or a leaked internal exception message.
+- **Consistent, human-readable error responses.** Every failure path  -  validation, business rule, or unexpected exception  -  returns clean JSON, never a raw stack trace or a leaked internal exception message.
 - **Applicant documents are private.** They are saved in a private disk folder per applicant and are never shared by link. Staff open them only through the service, which checks their role on every request, and each view is logged with the staff member's id. ID numbers are masked in list views.
 - **Uploads are verified by content.** The service reads the file's first bytes to confirm it really is a PDF, JPG, or PNG, enforces a size limit, and replaces the original file name with a generated one, so a renamed executable or a path trick never reaches storage.
 - **Role changes need an admin.** Only an `ADMIN` can promote an applicant to `COLLECTOR`, and only from a fully verified application.
@@ -853,9 +976,53 @@ src/main/resources
 
 <br/>
 
-## Roadmap
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-- [ ] "Log out everywhere" (revoke every token for a user, not just the one used to log out)
+<a id="console-and-postman"></a>
+
+## <img src="docs/assets/icons/terminal.svg" width="30" height="30" align="top" alt=""/> Console and Postman
+
+**Console.** Start the service and open <http://localhost:8080/console/>. It is one static page with ten themes, a live health check, an endpoint explorer built from this service's controllers and panels for the common tasks. Sign in with an account you created and the console keeps the token for every panel. Panels cover users, collectors, security events and collector applications. It also simulates the sign in, sign up and account screens of the Flutter app. A standalone copy in `test-client/auth-console.html` opens without the service running.
+
+**Postman.** Import both files from [`postman/`](postman/): `garbigo-auth-service.postman_collection.json` and `garbigo-auth-local.postman_environment.json`. Fill in the blank credentials in the environment. They are blank on purpose and must never be committed.
+
+**CORS.** Browser calls from any `localhost` or `127.0.0.1` port are accepted, which covers `flutter run -d web-server` and the console. Add other origins with `CORS_ALLOWED_ORIGINS` (comma separated).
+
+**Ports used locally.**
+
+| Service | Port |
+|---|---|
+| Auth | 8080 |
+| Collection | 8081 |
+| Messenger | 8082 |
+| Wallet | 8084 |
+| C2B Hakikisha | 8090 |
+
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="troubleshooting"></a>
+
+## <img src="docs/assets/icons/bug.svg" width="30" height="30" align="top" alt=""/> Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| Other services answer `401` for tokens from here | Their `JWT_SECRET` differs from this one. Copy the value exactly, with no quotes |
+| A token still works after logout | The other services use a different Redis. They must share this one for the revocation list |
+| `Connection refused` to RabbitMQ at start | The broker is not running or `RABBITMQ_*` is wrong. Check port `5672` |
+| No verification email arrives | `MAIL_*` is wrong. For Gmail use an app password, not the account password |
+| `403` on `/internal/...` | The `X-Internal-Api-Key` header is missing or not equal to `INTERNAL_API_KEY` |
+| Document upload says storage is unavailable | `STORAGE_ROOT` is empty or not writable. Everything else keeps working |
+| Social sign in fails | The provider id or secret is empty or the redirect is not registered. See [Social login setup](#social-login-setup) |
+| Cannot become admin | The address must be listed in `INITIAL_ADMIN_EMAILS` or `AUTO_ADMIN_EMAILS` and the email must be verified. Restart after editing the lists |
+| `429 Too Many Requests` | The rate limit. Raise `RATE_LIMIT_REQUESTS_PER_MINUTE` for local load tests |
+| Profile picture upload fails | `CLOUDINARY_*` values are wrong |
+
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
+
+<a id="roadmap"></a>
+
+## <img src="docs/assets/icons/compass.svg" width="30" height="30" align="top" alt=""/> Roadmap
+
 - [ ] Two-factor authentication
 - [ ] Refresh token support
 - [ ] OpenAPI / Swagger documentation
@@ -863,47 +1030,28 @@ src/main/resources
 
 <br/>
 
-## Contributing
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-Contributions are welcome.
+<a id="contributing"></a>
 
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/something-great`)
-3. Commit your changes (`git commit -m "Add something great"`)
-4. Push to your branch (`git push origin feature/something-great`)
-5. Open a Pull Request
+## <img src="docs/assets/icons/git.svg" width="30" height="30" align="top" alt=""/> Contributing
 
-<br/>
+1. Fork the repository and create a branch: `git checkout -b feature/short-name`.
+2. Make the change and keep it small and focused. Match the style of the code around it.
+3. Build before you push. For the Java services run `./mvnw -q -DskipTests compile`; for the Flutter app run `flutter analyze`.
+4. Write a commit message that says what changed and why, in the imperative: `Add route optimisation to collector trips`.
+5. Open a pull request against `main` and describe how you tested it.
 
-## License
+Never commit secrets. Keep keys in `.env` files that are ignored by git, and share only the `.env.example` template.
 
-This project is suggested to be licensed under the MIT License — add a `LICENSE` file to the repository root to make that official, or swap in whichever license you prefer.
+<img src="docs/assets/divider.svg" width="100%" alt=""/>
 
-<br/>
+<a id="author"></a>
 
-## Author
+## <img src="docs/assets/icons/user.svg" width="30" height="30" align="top" alt=""/> Author
 
-<div align="center">
+**Bill Graham Peacemaker**, Nairobi, Kenya. Backend and mobile engineer building the Garbigo smart waste platform.
 
-<img src="https://wsrv.nl/?url=github.com/peacemakerbill.png&w=100&h=100&fit=cover&mask=circle&output=png" width="100" height="100" alt="peacemakerbill"/>
+[![GitHub](https://img.shields.io/badge/GitHub-peacemakerbill-181717?style=flat-square&logo=github&logoColor=white)](https://github.com/peacemakerbill)
 
-**Bill Graham Peacemaker**
-
-[![GitHub](https://img.shields.io/badge/GitHub-peacemakerbill-181717?style=for-the-badge&logo=github&logoColor=white)](https://github.com/peacemakerbill)
-[![Repository](https://img.shields.io/badge/Repo-garbigo__auth--service-2E7D32?style=for-the-badge&logo=github&logoColor=white)](https://github.com/peacemakerbill/garbigo_auth-service)
-
-</div>
-
-<br/>
-
-<img src="https://capsule-render.vercel.app/api?type=waving&color=gradient&customColorList=6,11,20&height=120&section=footer" alt="footer" width="100%"/>
-
-## Console, Postman and local wiring
-
-**Console.** Start the service and open <http://localhost:8080/console/>. It is a single static page (no build step, nothing to install) with ten themes, a live health check, an endpoint explorer built from this service's controllers and panels for the common tasks. Sign in with the account you created (or the seeded admin) and the console stores the token for every panel. Panels cover users, collectors, security events and collector applications. The page also simulates the sign in, sign up and account screens of the Flutter app, and a standalone copy is in `test-client/auth-console.html` for opening it without the service running.
-
-**Postman.** Import both files from [`postman/`](postman/): `garbigo-auth-service.postman_collection.json` and `garbigo-auth-local.postman_environment.json`. Fill in the blank credentials in the environment (they are blank on purpose and must never be committed).
-
-**CORS.** The service accepts browser calls from any `localhost` or `127.0.0.1` port, which covers `flutter run -d web-server` and the console. Add other origins with `CORS_ALLOWED_ORIGINS` (comma separated).
-
-**Ports used locally.** auth 8080, collection 8081, wallet 8084, C2B 8090.
+Questions, bug reports and ideas are welcome as [issues](https://github.com/peacemakerbill/garbigo_auth-service/issues).

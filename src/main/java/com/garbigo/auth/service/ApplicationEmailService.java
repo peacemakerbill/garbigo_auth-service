@@ -3,6 +3,7 @@ package com.garbigo.auth.service;
 import com.garbigo.auth.enums.ApplicationStatus;
 import com.garbigo.auth.model.CollectorApplication;
 import com.garbigo.auth.model.CollectorApplication.ApplicationDocument;
+import com.garbigo.auth.util.EmailAssets;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -30,6 +31,9 @@ public class ApplicationEmailService {
 
     @Value("${app.url}")
     private String appUrl;
+
+    @Value("${app.support-email:support@garbigo.com}")
+    private String supportEmail;
 
     @Value("${collector-application.page-path:/collector/application}")
     private String pagePath;
@@ -229,6 +233,8 @@ public class ApplicationEmailService {
         ctx.setVariable("applyingFor", "Garbigo collector");
         ctx.setVariable("updatedAt", STAMP.format(Instant.now()));
         ctx.setVariable("sentAt", STAMP.format(Instant.now()));
+        ctx.setVariable("appUrl", appUrl);
+        ctx.setVariable("supportEmail", supportEmail);
         ctx.setVariable("ctaLabel", ctaLabel);
         ctx.setVariable("ctaUrl", appUrl + pagePath);
         return ctx;
@@ -243,7 +249,9 @@ public class ApplicationEmailService {
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setTo(to);
             helper.setSubject("Garbigo - " + subject);
-            helper.setText(templateEngine.process("emails/application-update", ctx), true);
+            String html = templateEngine.process("emails/application-update", ctx);
+            helper.setText(html, true);
+            EmailAssets.attach(helper, html);
             mailSender.send(message);
         } catch (Exception e) {
             log.warn("APPLICATION EMAIL: could not send '{}' to {}: {}", subject, to, e.getMessage());

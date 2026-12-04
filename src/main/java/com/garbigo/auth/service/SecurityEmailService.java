@@ -1,6 +1,7 @@
 package com.garbigo.auth.service;
 
 import com.garbigo.auth.config.SecurityProperties;
+import com.garbigo.auth.util.EmailAssets;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
@@ -63,6 +64,9 @@ public class SecurityEmailService {
     @Value("${app.url}")
     private String appUrl;
 
+    @Value("${app.support-email:support@garbigo.com}")
+    private String supportEmail;
+
     public SecurityEmailService(JavaMailSender mailSender, EmailTemplateRenderer renderer,
                                 SecurityProperties properties) {
         this.mailSender = mailSender;
@@ -75,6 +79,8 @@ public class SecurityEmailService {
         vars.put("event", event.name());
         vars.put("subject", SUBJECTS.get(event));
         vars.put("appName", "Garbigo");
+        vars.put("appUrl", appUrl);
+        vars.put("supportEmail", supportEmail);
         vars.put("name", name == null || name.isBlank() ? "there" : name);
         vars.put("email", email);
         vars.put("sentAt", formatTime(Instant.now()));
@@ -108,6 +114,7 @@ public class SecurityEmailService {
         helper.setTo(to);
         helper.setSubject(SUBJECTS.get(event));
         helper.setText(rendered.text(), rendered.html());
+        EmailAssets.attach(helper, rendered.html());
         mailSender.send(message);
     }
 

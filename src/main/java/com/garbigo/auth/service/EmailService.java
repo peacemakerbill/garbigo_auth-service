@@ -1,5 +1,6 @@
 package com.garbigo.auth.service;
 
+import com.garbigo.auth.util.EmailAssets;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.springframework.beans.factory.annotation.Value;
@@ -25,6 +26,9 @@ public class EmailService {
     @Value("${app.url}")
     private String appUrl;
 
+    @Value("${app.support-email:support@garbigo.com}")
+    private String supportEmail;
+
     public EmailService(JavaMailSender mailSender, SpringTemplateEngine templateEngine) {
         this.mailSender = mailSender;
         this.templateEngine = templateEngine;
@@ -39,6 +43,7 @@ public class EmailService {
 
         Context context = new Context();
         context.setVariable("appUrl", appUrl);
+        context.setVariable("supportEmail", supportEmail);
         context.setVariable("token", token);
         context.setVariable("name", name);
         context.setVariable("email", to);
@@ -48,6 +53,7 @@ public class EmailService {
         String htmlContent = templateEngine.process("emails/verify-account", context);
 
         helper.setText(htmlContent, true);
+        EmailAssets.attach(helper, htmlContent);
         mailSender.send(message);
     }
 
@@ -60,6 +66,7 @@ public class EmailService {
 
         Context context = new Context();
         context.setVariable("appUrl", appUrl);
+        context.setVariable("supportEmail", supportEmail);
         context.setVariable("token", token);
         context.setVariable("name", name);
         context.setVariable("email", to);
@@ -69,6 +76,7 @@ public class EmailService {
         String htmlContent = templateEngine.process("emails/reset-password", context);
 
         helper.setText(htmlContent, true);
+        EmailAssets.attach(helper, htmlContent);
         mailSender.send(message);
     }
 }
