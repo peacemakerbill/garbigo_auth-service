@@ -176,7 +176,8 @@ app:
     hide-account-existence-on-signup: ${SECURITY_HIDE_ACCOUNT_EXISTENCE_ON_SIGNUP:false}
 
 google:
-  client-id: ${GOOGLE_CLIENT_ID}
+  client-id: ${GOOGLE_CLIENT_ID:}
+  client-secret: ${GOOGLE_CLIENT_SECRET:}
 
 collector-application:
   max-file-mb: ${COLLECTOR_APPLICATION_MAX_FILE_MB:5}
@@ -187,12 +188,12 @@ collector-application:
   max-attempts: ${COLLECTOR_APPLICATION_MAX_ATTEMPTS:0}
 
 facebook:
-  app-id: ${FACEBOOK_APP_ID}
-  app-secret: ${FACEBOOK_APP_SECRET}
+  app-id: ${FACEBOOK_APP_ID:}
+  app-secret: ${FACEBOOK_APP_SECRET:}
 
 github:
-  client-id: ${GITHUB_CLIENT_ID}
-  client-secret: ${GITHUB_CLIENT_SECRET}
+  client-id: ${GITHUB_CLIENT_ID:}
+  client-secret: ${GITHUB_CLIENT_SECRET:}
 
 logging:
   level:

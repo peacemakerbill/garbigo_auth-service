@@ -39,19 +39,22 @@ public class SocialAuthService {
     private final AuthService authService;
     private final RestClient restClient = RestClient.create();
 
-    @Value("${google.client-id}")
+    @Value("${google.client-id:}")
     private String googleClientId;
 
-    @Value("${facebook.app-id}")
+    @Value("${google.client-secret:}")
+    private String googleClientSecret;
+
+    @Value("${facebook.app-id:}")
     private String facebookAppId;
 
-    @Value("${facebook.app-secret}")
+    @Value("${facebook.app-secret:}")
     private String facebookAppSecret;
 
-    @Value("${github.client-id}")
+    @Value("${github.client-id:}")
     private String githubClientId;
 
-    @Value("${github.client-secret}")
+    @Value("${github.client-secret:}")
     private String githubClientSecret;
 
     public SocialAuthService(SocialAccountLinker linker, AuthService authService) {
@@ -60,13 +63,19 @@ public class SocialAuthService {
     }
 
     public SignInResult googleLogin(SocialLoginRequest request, ClientContext ctx) {
+        requireConfigured(googleClientId, "Google", "GOOGLE_CLIENT_ID");
         try {
+            String idTokenText = request.getToken();
+            if (hasText(request.getRedirectUri())) {
+                idTokenText = exchangeGoogleCodeForIdToken(request.getToken(), request.getRedirectUri().trim());
+            }
+
             GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
                     new NetHttpTransport(), new GsonFactory())
-                    .setAudience(Collections.singletonList(googleClientId))
+                    .setAudience(Collections.singletonList(googleClientId.trim()))
                     .build();
 
-            GoogleIdToken idToken = verifier.verify(request.getToken());
+            GoogleIdToken idToken = verifier.verify(idTokenText);
             if (idToken == null) {
                 log.warn("Google sign-in: the ID token failed verification (bad signature, expired, wrong token "
                         + "type, or the audience does not match GOOGLE_CLIENT_ID)");
@@ -93,12 +102,18 @@ public class SocialAuthService {
     }
 
     public SignInResult facebookLogin(SocialLoginRequest request, ClientContext ctx) {
+        requireConfigured(facebookAppId, "Facebook", "FACEBOOK_APP_ID");
+        requireConfigured(facebookAppSecret, "Facebook", "FACEBOOK_APP_SECRET");
         try {
-            String appAccessToken = facebookAppId + "|" + facebookAppSecret;
+            String userToken = request.getToken();
+            if (hasText(request.getRedirectUri())) {
+                userToken = exchangeFacebookCodeForToken(request.getToken(), request.getRedirectUri().trim());
+            }
+            String appAccessToken = facebookAppId.trim() + "|" + facebookAppSecret.trim();
 
             Map<String, Object> response = restClient.get()
                     .uri("https://graph.facebook.com/debug_token?input_token={token}&access_token={appToken}",
-                            request.getToken(), appAccessToken)
+                            userToken, appAccessToken)
                     .retrieve()
                     .body(JSON_OBJECT);
 
@@ -117,7 +132,7 @@ public class SocialAuthService {
             String userId = (String) data.get("user_id");
             Map<String, Object> userInfo = restClient.get()
                     .uri("https://graph.facebook.com/{userId}?fields=id,name,email&access_token={token}",
-                            userId, request.getToken())
+                            userId, userToken)
                     .retrieve()
                     .body(JSON_OBJECT);
             if (userInfo == null) {
@@ -143,6 +158,8 @@ public class SocialAuthService {
     }
 
     public SignInResult githubLogin(SocialLoginRequest request, ClientContext ctx) {
+        requireConfigured(githubClientId, "GitHub", "GITHUB_CLIENT_ID");
+        requireConfigured(githubClientSecret, "GitHub", "GITHUB_CLIENT_SECRET");
         try {
             String accessToken = exchangeGithubCodeForToken(request.getToken());
 
@@ -177,6 +194,75 @@ public class SocialAuthService {
         } catch (Exception e) {
             log.error("GitHub sign-in failed", e);
             throw new CustomException("We couldn't sign you in with GitHub. Please try again.");
+        }
+    }
+
+    /** Says plainly what is missing on the server, instead of a provider error the person cannot act on. */
+    private static void requireConfigured(String value, String provider, String variable) {
+        if (!hasText(value)) {
+            log.warn("{} sign-in was tried, but {} is empty in .env", provider, variable);
+            throw new CustomException(provider + " sign-in is not set up on this server yet.");
+        }
+    }
+
+    private static boolean hasText(String value) {
+        return value != null && !value.isBlank();
+    }
+
+    /** Browser flow: trades the one time code for Google's ID token. The token is then verified like any other. */
+    private String exchangeGoogleCodeForIdToken(String code, String redirectUri) {
+        requireConfigured(googleClientSecret, "Google", "GOOGLE_CLIENT_SECRET");
+        org.springframework.util.LinkedMultiValueMap<String, String> form = new org.springframework.util.LinkedMultiValueMap<>();
+        form.add("code", code.trim());
+        form.add("client_id", googleClientId.trim());
+        form.add("client_secret", googleClientSecret.trim());
+        form.add("redirect_uri", redirectUri);
+        form.add("grant_type", "authorization_code");
+        try {
+            Map<String, Object> body = restClient.post()
+                    .uri("https://oauth2.googleapis.com/token")
+                    .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                    .accept(MediaType.APPLICATION_JSON)
+                    .body(form)
+                    .retrieve()
+                    .body(JSON_OBJECT);
+            String idToken = body != null ? (String) body.get("id_token") : null;
+            if (idToken == null) {
+                log.warn("Google sign-in: the code exchange did not return an ID token");
+                throw new CustomException("We couldn't sign you in with Google. Please try again.");
+            }
+            return idToken;
+        } catch (org.springframework.web.client.RestClientResponseException e) {
+            log.warn("Google sign-in: the code exchange was refused ({}). Check that GOOGLE_CLIENT_ID and "
+                    + "GOOGLE_CLIENT_SECRET belong to the same client, that the redirect address is listed for it in "
+                    + "Google Cloud, and that the code was used only once. Google said: {}",
+                    e.getStatusCode().value(), e.getResponseBodyAsString());
+            throw new CustomException("Google did not accept that code. Start the Google sign in again and paste the "
+                    + "new code straight away.");
+        }
+    }
+
+    /** Browser flow: trades the one time code for a Facebook user access token. */
+    private String exchangeFacebookCodeForToken(String code, String redirectUri) {
+        try {
+            Map<String, Object> body = restClient.get()
+                    .uri("https://graph.facebook.com/v19.0/oauth/access_token"
+                                    + "?client_id={id}&client_secret={secret}&redirect_uri={redirect}&code={code}",
+                            facebookAppId.trim(), facebookAppSecret.trim(), redirectUri, code.trim())
+                    .retrieve()
+                    .body(JSON_OBJECT);
+            String token = body != null ? (String) body.get("access_token") : null;
+            if (token == null) {
+                log.warn("Facebook sign-in: the code exchange did not return an access token");
+                throw new CustomException("We couldn't sign you in with Facebook. Please try again.");
+            }
+            return token;
+        } catch (org.springframework.web.client.RestClientResponseException e) {
+            log.warn("Facebook sign-in: the code exchange was refused ({}). Check FACEBOOK_APP_ID, FACEBOOK_APP_SECRET "
+                    + "and that the redirect address is listed under Valid OAuth Redirect URIs. Facebook said: {}",
+                    e.getStatusCode().value(), e.getResponseBodyAsString());
+            throw new CustomException("Facebook did not accept that code. Start the Facebook sign in again and paste "
+                    + "the new code straight away.");
         }
     }
 

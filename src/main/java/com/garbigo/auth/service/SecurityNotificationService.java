@@ -1,5 +1,6 @@
 package com.garbigo.auth.service;
 
+import com.garbigo.auth.util.MailDiagnostics;
 import com.garbigo.auth.config.SecurityProperties;
 import com.garbigo.auth.enums.DeviceStatus;
 import com.garbigo.auth.enums.Role;
@@ -143,7 +144,7 @@ public class SecurityNotificationService {
             emails.send(email, EmailEvent.ADMIN_INVITATION, vars);
             audit.recordForEmail(SecurityEventType.ADMIN_INVITATION_SENT, email, "Administrator invitation sent");
         } catch (Exception e) {
-            log.warn("Could not send an administrator invitation: {}", e.getClass().getSimpleName());
+            log.warn("Could not send an administrator invitation: {}", MailDiagnostics.reason(e));
             audit.recordForEmail(SecurityEventType.ADMIN_INVITATION_FAILED, email,
                     "Administrator invitation could not be sent");
         }
@@ -196,7 +197,7 @@ public class SecurityNotificationService {
             vars.put("occurredAt", emails.formatTime(Instant.now()));
             emails.send(previousEmail, EmailEvent.EMAIL_CHANGED, vars);
         } catch (Exception e) {
-            log.warn("Could not send an email-change notice: {}", e.getClass().getSimpleName());
+            log.warn("Could not send an email-change notice: {}", MailDiagnostics.reason(e));
         }
     }
 
@@ -232,7 +233,7 @@ public class SecurityNotificationService {
             vars.put("occurredAt", emails.formatTime(Instant.now()));
             emails.send(email, EmailEvent.ACCOUNT_ALREADY_EXISTS, vars);
         } catch (Exception e) {
-            log.warn("Could not send an account-exists notice: {}", e.getClass().getSimpleName());
+            log.warn("Could not send an account-exists notice: {}", MailDiagnostics.reason(e));
         }
     }
 
@@ -246,7 +247,7 @@ public class SecurityNotificationService {
             customizer.accept(vars);
             emails.send(user.getEmail(), event, vars);
         } catch (Exception e) {
-            log.warn("Could not send a {} notice: {}", event, e.getClass().getSimpleName());
+            log.warn("Could not send a {} notice: {}", event, MailDiagnostics.reason(e));
         }
     }
 
@@ -278,7 +279,7 @@ public class SecurityNotificationService {
                         "event=" + event.name() + ", device=" + status.name());
             }
         } catch (Exception e) {
-            log.warn("Could not send a sign-in notice: {}", e.getClass().getSimpleName());
+            log.warn("Could not send a sign-in notice: {}", MailDiagnostics.reason(e));
             audit.recordWithIp(SecurityEventType.SIGN_IN_ALERT_FAILED, user.getId(), user.getId(), record.getIp(),
                     "event=" + event.name());
         }

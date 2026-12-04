@@ -590,7 +590,7 @@ Configuration is loaded from `.env` at startup (via `spring.config.import`), fal
 | `RATE_LIMIT_REQUESTS_PER_MINUTE` | Per-client request cap |
 | `SERVER_PORT` | HTTP port |
 | `APP_URL` | Base URL used to build links in emails |
-| `GOOGLE_CLIENT_ID` | Google Sign-In (ID token verification, no client secret needed) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Sign-In. The client id verifies ID tokens from a phone app. The secret is only needed for the browser flow on web and desktop |
 | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | Facebook Login |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | GitHub OAuth |
 | `INTERNAL_API_KEY` | Shared secret other microservices send in the `X-Internal-Api-Key` header |
@@ -632,9 +632,19 @@ Google, Facebook, and GitHub all follow the same pattern. Sign up and sign in ar
 
 | Provider | Endpoint | What the client sends as `token` | Backend `.env` values |
 |---|---|---|---|
-| Google | `POST /auth/social/google` | Google ID token (a JWT from Google Identity Services) | `GOOGLE_CLIENT_ID` only. No client secret is needed, because ID tokens are verified against Google's public keys. |
-| Facebook | `POST /auth/social/facebook` | Facebook user access token with the `email` permission | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` |
+| Google | `POST /auth/social/google` | Google ID token from a phone app, or, with `redirectUri`, the one-time `code` from the browser flow | `GOOGLE_CLIENT_ID`. Add `GOOGLE_CLIENT_SECRET` for the browser flow, where this service trades the code for the ID token. |
+| Facebook | `POST /auth/social/facebook` | Facebook user access token with the `email` permission, or, with `redirectUri`, the one-time `code` from the browser flow | `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` |
 | GitHub | `POST /auth/social/github` | One-time OAuth `code` | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` |
+
+**Browser flow for web and desktop.** The Google and Facebook phone SDKs do not run in a browser tab or on Linux, Windows or macOS desktop. For those, the app opens the provider's page, the person approves, and the app sends the one-time `code` together with the exact `redirectUri` it used:
+
+```json
+{ "token": "<code from the address bar>", "redirectUri": "http://localhost:3000" }
+```
+
+The redirect address must be listed in the provider's console (Google: Authorized redirect URIs of the Web application client. Facebook: Valid OAuth Redirect URIs). When a provider's values are empty in `.env`, the endpoint answers "<Provider> sign-in is not set up on this server yet." and the log says which variable is empty.
+
+**Email.** On start the service opens one connection to the mail server and logs a line beginning with `MAIL:` saying whether it could sign in. Gmail needs an App Password (2-Step Verification on, 16 letters, no spaces) in `MAIL_PASSWORD`, with the full address in `MAIL_USERNAME`. Failed emails log the reason, never the address or password.
 
 All three endpoints are public (no `Authorization` header needed). Request body, the same for all three:
 

@@ -1,5 +1,6 @@
 package com.garbigo.auth.service;
 
+import com.garbigo.auth.util.MailDiagnostics;
 import com.garbigo.auth.model.Token;
 import com.garbigo.auth.model.User;
 import com.garbigo.auth.repository.TokenRepository;
@@ -48,7 +49,7 @@ public class AccountRecoveryService {
             try {
                 emailService.sendVerificationEmail(email, name, raw, expiresAt);
             } catch (Exception e) {
-                log.warn("Could not send a verification email: {}", e.getClass().getSimpleName());
+                log.warn("Could not send a verification email: {}", MailDiagnostics.reason(e));
             }
         });
         return true;
@@ -71,7 +72,7 @@ public class AccountRecoveryService {
             try {
                 emailService.sendResetPasswordEmail(email, name, raw, expiresAt);
             } catch (Exception e) {
-                log.warn("Could not send a password reset email: {}", e.getClass().getSimpleName());
+                log.warn("Could not send a password reset email: {}", MailDiagnostics.reason(e));
             }
         });
         return true;

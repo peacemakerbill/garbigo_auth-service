@@ -59,6 +59,11 @@
       "description": "OAuth Client ID for the Google Sign-In app used to verify Google ID tokens on sign up / sign in."
     },
     {
+      "name": "google.client-secret",
+      "type": "java.lang.String",
+      "description": "OAuth client secret for the Google client. Only needed for the browser flow on web and desktop, where this service trades the authorisation code for an ID token."
+    },
+    {
       "name": "facebook.app-id",
       "type": "java.lang.String",
       "description": "Facebook App ID used to verify Facebook access tokens on sign up / sign in."
