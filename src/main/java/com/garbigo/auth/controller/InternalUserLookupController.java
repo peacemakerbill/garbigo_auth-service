@@ -48,7 +48,7 @@ public class InternalUserLookupController {
      * accounts, which are not allowed to hold a wallet. Unknown role names are ignored.
      */
     @GetMapping("/by-roles")
-    public List<Map<String, Object>> byRoles(@RequestParam("roles") List<String> roles) {
+    public List<Map<String, Object>> byRoles(@RequestParam List<String> roles) {
         List<Map<String, Object>> out = new ArrayList<>();
         for (String name : roles) {
             Role role;
