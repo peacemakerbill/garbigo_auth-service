@@ -16,9 +16,11 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private static final String RESET_MESSAGE =
-            "If an account exists for that email, we have sent a password reset link to it.";
+            "If that email belongs to an account, we have sent a password reset link to it. "
+                    + "Please check your inbox and your spam folder.";
     private static final String RESEND_MESSAGE =
-            "If that email belongs to an account that still needs verifying, we have sent a new link to it.";
+            "If that email belongs to an account that still needs verifying, we have sent a new link to it. "
+                    + "Please check your inbox and your spam folder.";
 
     private final AuthService authService;
     private final SocialAuthService socialAuthService;

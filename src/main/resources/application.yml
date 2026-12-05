@@ -30,8 +30,9 @@ spring:
   mail:
     host: ${MAIL_HOST:smtp.gmail.com}
     port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME}
-    password: ${MAIL_PASSWORD}
+    # GMAIL_USERNAME and GMAIL_PASSWORD work too. The password may have quotes or spaces, see MailCredentials.
+    username: ${MAIL_USERNAME:${GMAIL_USERNAME:}}
+    password: ${MAIL_PASSWORD:${GMAIL_PASSWORD:}}
     properties:
       mail:
         smtp:

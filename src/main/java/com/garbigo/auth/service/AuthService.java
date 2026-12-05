@@ -165,7 +165,7 @@ public class AuthService {
 
 		User user = findAccount(email);
 		if (user != null && !user.isVerified() && user.isActive() && !user.isArchived()) {
-			accountRecovery.sendVerificationEmail(user);
+			accountRecovery.sendVerificationEmailNow(user);
 		}
 	}
 
@@ -316,7 +316,7 @@ public class AuthService {
 
 		User user = findAccount(email);
 		if (user != null && user.isActive() && !user.isArchived()) {
-			accountRecovery.sendPasswordResetEmail(user);
+			accountRecovery.sendPasswordResetEmailNow(user);
 		}
 	}
 

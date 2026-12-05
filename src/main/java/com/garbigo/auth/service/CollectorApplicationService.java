@@ -640,6 +640,16 @@ public class CollectorApplicationService {
         }
         addInternalNote(app, request.internalNote(), staff);
         applications.save(app);
+        if (next == ApplicationStatus.VERIFIED) {
+            // Verified means approved: the account becomes a collector account in the same step, so nobody has to
+            // remember a second click. If that cannot finish, the application stays Verified and says why.
+            try {
+                return promote(id, note);
+            } catch (CustomException e) {
+                track(app, "REVIEW", "Verified, but the account was not switched", e.getMessage(), null, staff, "STAFF", true);
+                applications.save(app);
+            }
+        }
         notifyApplicant(app, next, note, attention);
         return detail(app, staff);
     }
@@ -897,7 +907,9 @@ public class CollectorApplicationService {
 
     private StaffDetail detail(CollectorApplication app, User staff) {
         User account = users.findById(app.getUserId()).orElse(null);
-        return mapper.toStaffDetail(app, account, REVIEWER_ROLES.contains(staff.getRole()),
+        // A closed application (approved, not approved or withdrawn) has nothing left to decide.
+        return mapper.toStaffDetail(app, account,
+                REVIEWER_ROLES.contains(staff.getRole()) && !app.getStatus().isTerminal(),
                 ASSIGNER_ROLES.contains(staff.getRole()), flags(app, account));
     }
 

@@ -98,7 +98,7 @@ Open <http://localhost:8080/console/> for the built in console.
 | `JWT_SECRET` | A fresh random value: `openssl rand -base64 32`. **Every other Garbigo service must use the same one** |
 | `INTERNAL_API_KEY` | A fresh random value. Collection, wallet and messenger send it as `X-Internal-Api-Key`, so they need the same one |
 | `MONGODB_URI` | `mongodb://localhost:27017/garbigo_auth` |
-| `MAIL_USERNAME`, `MAIL_PASSWORD` | Your SMTP login. For Gmail create an app password |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | Your SMTP login. For Gmail create an app password and paste it in any shape (spaces and quotes are fine) |
 | `CLOUDINARY_*` | The three values from your Cloudinary dashboard |
 | `APP_URL` | Where the app lives. Email buttons link back to it |
 | `STORAGE_ROOT` | A private folder for collector application documents, outside any web root |
@@ -648,7 +648,7 @@ Google, Facebook, and GitHub all follow the same pattern. Sign up and sign in ar
 
 The redirect address must be listed in the provider's console (Google: Authorized redirect URIs of the Web application client. Facebook: Valid OAuth Redirect URIs). When a provider's values are empty in `.env`, the endpoint answers "<Provider> sign-in is not set up on this server yet." and the log says which variable is empty.
 
-**Email.** On start the service opens one connection to the mail server and logs a line beginning with `MAIL:` saying whether it could sign in. Gmail needs an App Password (2-Step Verification on, 16 letters, no spaces) in `MAIL_PASSWORD`, with the full address in `MAIL_USERNAME`. Failed emails log the reason, never the address or password.
+**Email.** On start the service opens one connection to the mail server and logs a line beginning with `MAIL:` saying whether it could sign in. Gmail needs an App Password (2-Step Verification on) in `MAIL_PASSWORD`, with the full address in `MAIL_USERNAME`. Paste the password any way you like: one plain string, in groups of four with spaces, or wrapped in single or double quotes. The service tries it with and without the spaces. Failed emails log the reason, never the address or password.
 
 All three endpoints are public (no `Authorization` header needed). Request body, the same for all three:
 
