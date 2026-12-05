@@ -120,6 +120,9 @@ public class SecurityConfig {
                 // ====================== ADMIN ONLY (MUST BE AFTER USER RULES) ======================
                 .requestMatchers("/users/**").hasRole("ADMIN")
 
+                // The admin gateway: settings of every service and the mail test. Administrators only.
+                .requestMatchers("/admin/**").hasRole("ADMIN")
+
                 // ====================== INTERNAL SERVICE-TO-SERVICE ======================
                 // Gated purely on ROLE_INTERNAL, granted only by InternalApiKeyFilter when a
                 // valid X-Internal-Api-Key header is present - never satisfied by a user's

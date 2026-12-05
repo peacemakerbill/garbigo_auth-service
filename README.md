@@ -630,6 +630,29 @@ Configuration is loaded from `.env` at startup (via `spring.config.import`), fal
 
 <a id="social-login-setup"></a>
 
+## <img src="docs/assets/icons/sliders.svg" width="30" height="30" align="top" alt=""/> Admin settings for every service
+
+Administrators open **Services and settings** (System menu) to see and change every environment variable of the auth,
+collection, messenger, wallet and C2B services, without editing a `.env` file and without a restart.
+
+- **Where the list comes from.** Each service reads its `application.yml` when it starts and lists every property that
+  takes its value from an environment variable, such as `${MAIL_PASSWORD:}`. A variable added later shows up by itself.
+- **Instant.** A saved value replaces the `.env` value. The service hands it to every bean that reads it with `@Value`,
+  binds the configuration classes again, and rebuilds what it made from the old value (the mail sender, for example).
+  Settings that a bean builds once when the service starts (a Redis connection, a scheduler time) are marked
+  *Needs a restart*, and the page says so after a change.
+- **Secrets.** Passwords, keys and tokens are encrypted with AES-256-GCM before they are saved
+  (`SETTINGS_ENCRYPTION_KEY`, or `INTERNAL_API_KEY` when that is not set) and are never sent back to the app.
+- **Kept in `.env`.** The database address, `INTERNAL_API_KEY`, the token secret and the server port are shown but locked:
+  the service needs them before it can reach the database, or every service has to share the same value.
+- **Use .env.** Resets one setting to the `.env` value.
+- **How it is wired.** The app only talks to this service. `GET/PUT/DELETE /admin/services/{id}/settings` (ADMIN only)
+  handles the auth service itself and forwards the others to their `/internal/settings` with `X-Internal-Api-Key`.
+  Set `COLLECTION_SERVICE_URL`, `MESSENGER_SERVICE_URL`, `WALLET_SERVICE_URL` and `C2B_SERVICE_URL` when a service is not on
+  its usual port.
+- **Email.** `POST /admin/mail/test` signs in to the mail server and sends a test message, and says in plain words what
+  failed. `GET /admin/mail/status` shows the account in use and how long the password is.
+
 ## <img src="docs/assets/icons/users.svg" width="30" height="30" align="top" alt=""/> Social Login Setup
 
 Google, Facebook, and GitHub all follow the same pattern. Sign up and sign in are a single request: the client obtains a credential from the provider and posts it to this service, which verifies it with the provider and returns its own JWT. There is no separate registration step and no password involved.

@@ -64,6 +64,15 @@ jwt:
 internal:
   api-key: ${INTERNAL_API_KEY}
 
+# Where the other services run, so the admin dashboard can read and change their settings. Change them in .env when a
+# service is not on its usual port.
+gateway:
+  services:
+    collection-url: ${COLLECTION_SERVICE_URL:http://localhost:8081}
+    messenger-url: ${MESSENGER_SERVICE_URL:http://localhost:8082}
+    wallet-url: ${WALLET_SERVICE_URL:http://localhost:8084}
+    c2b-url: ${C2B_SERVICE_URL:http://localhost:8090}
+
 rate-limit:
   requests-per-minute: ${RATE_LIMIT_REQUESTS_PER_MINUTE:20}
 
