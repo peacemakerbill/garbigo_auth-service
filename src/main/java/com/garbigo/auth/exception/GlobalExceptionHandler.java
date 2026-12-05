@@ -1,6 +1,9 @@
 package com.garbigo.auth.exception;
 
 import com.garbigo.auth.dto.MessageResponse;
+import com.garbigo.auth.util.LogSupport;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -17,6 +20,8 @@ import java.util.stream.Collectors;
 
 @ControllerAdvice
 public class GlobalExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
     @ExceptionHandler(ApiException.class)
     public ResponseEntity<MessageResponse> handleApiException(ApiException ex) {
@@ -73,7 +78,7 @@ public class GlobalExceptionHandler {
                     : "Something is missing or not valid in your request. Please check it and try again.";
             return ResponseEntity.status(errorResponse.getStatusCode()).body(new MessageResponse(message));
         }
-        ex.printStackTrace();
+        LogSupport.failure(log, "Unhandled error while answering a request", ex);
         return ResponseEntity.internalServerError()
                 .body(new MessageResponse("Something went wrong on our end. Please try again later."));
     }

@@ -25,6 +25,7 @@ import com.garbigo.auth.security.JwtUtil;
 import com.garbigo.auth.security.LoginThrottle;
 import com.garbigo.auth.security.TokenBlacklistService;
 import com.garbigo.auth.util.EmailAddresses;
+import com.garbigo.auth.util.LogSupport;
 import com.garbigo.auth.util.RateLimiter;
 import com.garbigo.auth.util.SecureTokens;
 import org.slf4j.Logger;
@@ -155,7 +156,7 @@ public class AuthService {
 			log.warn("Sign up was not completed: {}", e.getMessage());
 			throw e;
 		} catch (Exception e) {
-			log.error("Sign up failed", e);
+			LogSupport.failure(log, "Sign up failed", e);
 			throw new CustomException("We couldn't complete your sign up. Please try again.");
 		}
 	}
@@ -214,7 +215,7 @@ public class AuthService {
 		} catch (CustomException e) {
 			throw e;
 		} catch (Exception e) {
-			log.error("Sign in failed", e);
+			LogSupport.failure(log, "Sign in failed", e);
 			throw new CustomException("We couldn't sign you in right now. Please try again.");
 		}
 	}
@@ -306,7 +307,7 @@ public class AuthService {
 			log.warn("Verification was not completed: {}", e.getMessage());
 			throw e;
 		} catch (Exception e) {
-			log.error("Verification failed", e);
+			LogSupport.failure(log, "Verification failed", e);
 			throw new CustomException("We couldn't verify your account right now. Please try again.");
 		}
 	}
@@ -348,7 +349,7 @@ public class AuthService {
 			log.warn("Password reset was not completed: {}", e.getMessage());
 			throw e;
 		} catch (Exception e) {
-			log.error("Password reset failed", e);
+			LogSupport.failure(log, "Password reset failed", e);
 			throw new CustomException("We couldn't reset your password. Please try again.");
 		}
 	}
@@ -382,7 +383,7 @@ public class AuthService {
 			log.warn("Password change was not completed: {}", e.getMessage());
 			throw e;
 		} catch (Exception e) {
-			log.error("Password change failed", e);
+			LogSupport.failure(log, "Password change failed", e);
 			throw new CustomException("We couldn't change your password. Please try again.");
 		}
 	}
@@ -441,7 +442,7 @@ public class AuthService {
 			Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.emptyMap());
 			return (String) uploadResult.get("url");
 		} catch (Exception e) {
-			log.error("Profile picture upload failed", e);
+			LogSupport.failure(log, "Profile picture upload failed", e);
 			throw new IOException("We couldn't upload your profile picture. Please try again.");
 		}
 	}

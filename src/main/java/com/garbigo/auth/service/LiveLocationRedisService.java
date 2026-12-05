@@ -2,6 +2,9 @@ package com.garbigo.auth.service;
 
 import com.garbigo.auth.dto.LiveLocationPointDto;
 import com.garbigo.auth.model.LiveLocation;
+import com.garbigo.auth.util.LogSupport;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -14,6 +17,8 @@ import java.util.concurrent.TimeUnit;
 
 @Service
 public class LiveLocationRedisService {
+
+    private static final Logger log = LoggerFactory.getLogger(LiveLocationRedisService.class);
 
     private final RedisTemplate<String, Object> redisTemplate;
     private static final String LIVE_LOCATION_PREFIX = "live:location:";
@@ -31,19 +36,19 @@ public class LiveLocationRedisService {
         // We intentionally don't set id and timestamp here for Redis
 
         String key = LIVE_LOCATION_PREFIX + userId;
-        System.out.println("Saving to Redis - Key: " + key);
+        log.trace("Saving live location, key {}", key);
 
         redisTemplate.opsForValue().set(key, location, TTL);
     }
 
     public LiveLocation getCurrentLocation(String userId) {
         String key = LIVE_LOCATION_PREFIX + userId;
-        System.out.println("Fetching from Redis - Key: " + key);
+        log.trace("Reading live location, key {}", key);
 
         Object obj = redisTemplate.opsForValue().get(key);
 
         if (obj == null) {
-            System.out.println("No live location in Redis");
+            log.trace("No live location stored for key {}", key);
             return null;
         }
 
@@ -64,11 +69,11 @@ public class LiveLocationRedisService {
                 // Set current timestamp for display
                 location.setTimestamp(java.time.Instant.now());
 
-                System.out.println("Successfully restored LiveLocation from Redis");
+                log.trace("Live location restored for key {}", key);
                 return location;
 
             } catch (Exception e) {
-                System.out.println("Conversion error: " + e.getMessage());
+                LogSupport.problem(log, "Live location for key " + key + " could not be read and is ignored", e);
                 return null;
             }
         }

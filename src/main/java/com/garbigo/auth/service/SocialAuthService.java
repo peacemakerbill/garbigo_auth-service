@@ -5,6 +5,7 @@ import com.garbigo.auth.enums.SignInMethod;
 import com.garbigo.auth.model.User;
 import com.garbigo.auth.security.ClientContext;
 import com.garbigo.auth.util.EmailAddresses;
+import com.garbigo.auth.util.LogSupport;
 import com.garbigo.auth.dto.SocialLoginRequest;
 import com.garbigo.auth.exception.CustomException;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
@@ -18,7 +19,9 @@ import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientResponseException;
 
 import java.util.Collections;
 import java.util.List;
@@ -96,8 +99,7 @@ public class SocialAuthService {
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Google sign-in failed", e);
-            throw new CustomException("We couldn't sign you in with Google. Please try again.");
+            throw providerFailure("Google", e);
         }
     }
 
@@ -147,8 +149,7 @@ public class SocialAuthService {
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
-            log.error("Facebook sign-in failed", e);
-            throw new CustomException("We couldn't sign you in with Facebook. Please try again.");
+            throw providerFailure("Facebook", e);
         }
     }
 
@@ -187,12 +188,31 @@ public class SocialAuthService {
         } catch (CustomException e) {
             throw e;
         } catch (Exception e) {
-            log.error("GitHub sign-in failed", e);
-            throw new CustomException("We couldn't sign you in with GitHub. Please try again.");
+            throw providerFailure("GitHub", e);
         }
     }
 
     /** Says plainly what is missing on the server, instead of a provider error the person cannot act on. */
+    /**
+     * Turns anything that went wrong while talking to a sign-in provider into one log line and one message the
+     * person can act on. A network problem, a refusal from the provider and a genuine bug are told apart, so the log
+     * says which it was and the screen never shows a technical message.
+     */
+    private static CustomException providerFailure(String provider, Exception e) {
+        if (e instanceof ResourceAccessException || e instanceof java.io.IOException) {
+            LogSupport.problem(log, provider + " sign-in: " + provider + " could not be reached", e);
+            return new CustomException("We couldn't reach " + provider
+                    + ". Please check your internet connection and try again.");
+        }
+        if (e instanceof RestClientResponseException refused) {
+            log.warn("{} sign-in: {} answered {} {}", provider, provider, refused.getStatusCode().value(),
+                    refused.getStatusText());
+            return new CustomException(provider + " did not accept the sign in. Please try again.");
+        }
+        LogSupport.failure(log, provider + " sign-in failed", e);
+        return new CustomException("We couldn't sign you in with " + provider + ". Please try again.");
+    }
+
     private static void requireConfigured(String value, String provider, String variable) {
         if (!hasText(value)) {
             log.warn("{} sign-in was tried, but {} is empty in .env", provider, variable);

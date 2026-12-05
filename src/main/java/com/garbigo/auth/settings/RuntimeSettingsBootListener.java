@@ -1,10 +1,13 @@
 package com.garbigo.auth.settings;
 
+import com.garbigo.auth.util.LogSupport;
 import com.mongodb.ConnectionString;
 import com.mongodb.MongoClientSettings;
 import com.mongodb.client.MongoClient;
 import com.mongodb.client.MongoClients;
 import org.bson.Document;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.context.event.ApplicationEnvironmentPreparedEvent;
 import org.springframework.context.ApplicationListener;
 import org.springframework.core.env.ConfigurableEnvironment;
@@ -23,6 +26,8 @@ import java.util.concurrent.TimeUnit;
  * starts with the .env values and says so.
  */
 public class RuntimeSettingsBootListener implements ApplicationListener<ApplicationEnvironmentPreparedEvent> {
+
+    private static final Logger log = LoggerFactory.getLogger(RuntimeSettingsBootListener.class);
 
     static final String SOURCE_NAME = "garbigoRuntimeSettings";
     static final String COLLECTION = "runtime_settings";
@@ -43,11 +48,11 @@ public class RuntimeSettingsBootListener implements ApplicationListener<Applicat
                 read(uri, environment, loaded);
             }
         } catch (RuntimeException e) {
-            System.err.println("Saved settings could not be read at start up, the .env values are used: " + e.getClass().getSimpleName());
+            LogSupport.problem(log, "Saved settings could not be read at start up, the .env values are used", e);
         }
         environment.getPropertySources().addFirst(new MapPropertySource(SOURCE_NAME, loaded));
         if (!loaded.isEmpty()) {
-            System.out.println("Saved settings applied from the database: " + loaded.size());
+            log.info("Saved settings applied from the database: {}", loaded.size());
         }
     }
 
@@ -77,7 +82,7 @@ public class RuntimeSettingsBootListener implements ApplicationListener<Applicat
                 }
                 String plain = SettingsCrypto.decrypt(value.toString(), secret);
                 if (plain == null) {
-                    System.err.println("A saved secret could not be decrypted and is ignored: " + key);
+                    log.warn("A saved secret could not be decrypted and is ignored: {}", key);
                     continue;
                 }
                 into.put(key.toString(), plain);
