@@ -922,7 +922,7 @@ async function viewFrontend(el) {
     let heroInner = `<h2>${esc(s.hello)}, ${esc(whoName())}</h2><p>${esc(s.sub || "")}</p>`;
     if (s.kind === "wallet") {
       const w = await fetchData(s.wallet); const d = unwrap(w.data) || {};
-      const money = (v, c) => (c || "KES") + " " + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      const money = (v, c) => (c || "USD") + " " + Number(v || 0).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
       heroInner = w.ok ? `<small style="opacity:.8;letter-spacing:.8px;text-transform:uppercase;font-weight:700">Available balance</small><div class="balance">${esc(money(d.balance, d.currency))}</div><p>${esc(d.accountNumber || "")}</p>` : `<h2>Wallet</h2><p>${esc((w.status ? "Answered " + w.status + ". " : "Could not reach the service. ") + msgOf(w))}</p>`;
     }
     fe.innerHTML = `<div class="herop" style="min-height:170px"><canvas class="art" data-scene="${s.kind === "wallet" ? "0" : "1"}"></canvas><div class="in">${heroInner}</div></div>
