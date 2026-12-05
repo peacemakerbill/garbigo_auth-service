@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * Opens one connection to the mail server when the service starts and says plainly in the log whether sending will
+ * Opens one connection to the mail server when the service starts (and keeps it ready for the first email) and says plainly in the log whether sending will
  * work. Nothing is sent, and a failure never stops the service: sign up and sign in keep working, only the emails do not.
  */
 @Component
@@ -40,7 +40,11 @@ public class MailStartupCheck implements ApplicationRunner {
         }
         CompletableFuture.runAsync(() -> {
             try {
-                sender.testConnection();
+                if (sender instanceof FallbackMailSender fallback) {
+                    fallback.warmUp();
+                } else {
+                    sender.testConnection();
+                }
                 log.info("MAIL: signed in to {} as {}. Emails can be sent.", host, mask(username));
             } catch (Exception e) {
                 log.warn("MAIL: could not sign in to {} as {}: {}", host, mask(username), MailDiagnostics.reason(e));

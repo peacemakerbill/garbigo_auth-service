@@ -42,6 +42,9 @@ spring:
           connectiontimeout: 5000
           timeout: 10000
           writetimeout: 10000
+          # The name this service gives the mail server when it says hello. Without it Java looks up this machine's
+          # own host name, and on a server with slow DNS that alone can add several seconds to every new connection.
+          localhost: ${MAIL_HELO_NAME:garbigo-auth}
 
   # ====================== MULTIPART CONFIGURATION ======================
   servlet:
