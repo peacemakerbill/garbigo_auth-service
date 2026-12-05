@@ -1,21 +1,30 @@
 package com.garbigo.auth.controller;
 
 import com.garbigo.auth.config.FallbackMailSender;
+import com.garbigo.auth.util.EmailAssets;
 import com.garbigo.auth.util.MailCredentials;
 import com.garbigo.auth.util.MailDiagnostics;
 import jakarta.mail.MessagingException;
+import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.ResponseEntity;
-import org.springframework.mail.SimpleMailMessage;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import org.thymeleaf.context.Context;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -30,10 +39,21 @@ public class AdminMailController {
 
     private static final Logger log = LoggerFactory.getLogger(AdminMailController.class);
 
-    private final JavaMailSender mailSender;
+    private static final DateTimeFormatter STAMP =
+            DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm 'UTC'").withZone(ZoneOffset.UTC);
 
-    public AdminMailController(JavaMailSender mailSender) {
+    private final JavaMailSender mailSender;
+    private final SpringTemplateEngine templateEngine;
+
+    @Value("${app.url}")
+    private String appUrl;
+
+    @Value("${app.support-email:support@garbigo.com}")
+    private String supportEmail;
+
+    public AdminMailController(JavaMailSender mailSender, SpringTemplateEngine templateEngine) {
         this.mailSender = mailSender;
+        this.templateEngine = templateEngine;
     }
 
     @GetMapping("/status")
@@ -78,13 +98,35 @@ public class AdminMailController {
             return answer(out, true, "The mail server accepted the sign in. Enter an address to send a test email to it as well.");
         }
         try {
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(MailCredentials.cleanUsername(impl.getUsername()));
-            message.setTo(to);
-            message.setSubject("Garbigo email test");
-            message.setText("This is a test from the Garbigo admin dashboard. Email sending works.");
+            // The same HTML layout as every other Garbigo email, so the test shows what people will really receive.
+            Map<String, String> details = new LinkedHashMap<>();
+            details.put("Sent from", "The admin dashboard");
+            details.put("Mail account", mask(impl.getUsername() == null ? "" : impl.getUsername()));
+            Context ctx = new Context();
+            ctx.setVariable("subject", "Garbigo - Email test");
+            ctx.setVariable("eyebrow", "Email test");
+            ctx.setVariable("title", "Email is working");
+            ctx.setVariable("message", "This is a test from the Garbigo admin dashboard. If you can read this, "
+                    + "Garbigo can send email.");
+            ctx.setVariable("name", "there");
+            ctx.setVariable("email", to);
+            ctx.setVariable("tone", "success");
+            ctx.setVariable("icon", "mail");
+            ctx.setVariable("details", details);
+            ctx.setVariable("appUrl", appUrl);
+            ctx.setVariable("supportEmail", supportEmail);
+            ctx.setVariable("sentAt", STAMP.format(Instant.now()));
+            String html = templateEngine.process("emails/notice", ctx);
+
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = EmailAssets.helper(message);
+            helper.setFrom(MailCredentials.cleanUsername(impl.getUsername()));
+            helper.setTo(to);
+            helper.setSubject("Garbigo - Email test");
+            helper.setText(html, true);
+            EmailAssets.attach(helper, html);
             mailSender.send(message);
-        } catch (RuntimeException e) {
+        } catch (RuntimeException | MessagingException e) {
             log.warn("MAIL TEST: {}", MailDiagnostics.reason(e));
             return answer(out, false, adminMessage(impl, e));
         }

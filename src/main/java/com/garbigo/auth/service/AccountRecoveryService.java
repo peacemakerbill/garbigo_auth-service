@@ -7,6 +7,7 @@ import com.garbigo.auth.model.User;
 import com.garbigo.auth.repository.TokenRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +16,11 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Service
 public class AccountRecoveryService {
@@ -26,12 +32,18 @@ public class AccountRecoveryService {
 
     private static final Duration RESEND_COOLDOWN = Duration.ofSeconds(60);
 
+    /** How long a person who asked for a link waits to hear whether it left the server. A slower send carries on behind. */
+    private static final long MAIL_WAIT_SECONDS = 8;
+
     private final TokenRepository tokenRepository;
     private final EmailService emailService;
+    private final Executor mailExecutor;
 
-    public AccountRecoveryService(TokenRepository tokenRepository, EmailService emailService) {
+    public AccountRecoveryService(TokenRepository tokenRepository, EmailService emailService,
+                                  @Qualifier("mailTaskExecutor") Executor mailExecutor) {
         this.tokenRepository = tokenRepository;
         this.emailService = emailService;
+        this.mailExecutor = mailExecutor;
     }
 
     public boolean sendVerificationEmail(User user) {
@@ -53,7 +65,7 @@ public class AccountRecoveryService {
             } catch (Exception e) {
                 log.warn("Could not send a verification email: {}", MailDiagnostics.reason(e));
             }
-        });
+        }, mailExecutor);
         return true;
     }
 
@@ -76,7 +88,7 @@ public class AccountRecoveryService {
             } catch (Exception e) {
                 log.warn("Could not send a password reset email: {}", MailDiagnostics.reason(e));
             }
-        });
+        }, mailExecutor);
         return true;
     }
 
@@ -114,11 +126,38 @@ public class AccountRecoveryService {
         long expiry = System.currentTimeMillis() + validMillis;
         save(user, raw, type, expiry);
 
+        // The email is sent by the mail pool, not by this request. The request waits a few seconds to say whether it left
+        // the server, so a wrong password or an unreachable server is still reported. A slow server never holds a person
+        // for longer than that: the send carries on in the background.
+        final String userId = user.getId();
+        final String to = user.getEmail();
+        final String name = displayName(user);
+        final Instant expiresAt = Instant.ofEpochMilli(expiry);
+        CompletableFuture<Void> job = CompletableFuture.runAsync(() -> {
+            try {
+                mail.send(to, name, raw, expiresAt);
+            } catch (Exception e) {
+                throw new CompletionException(e);
+            }
+        }, mailExecutor);
         try {
-            mail.send(user.getEmail(), displayName(user), raw, Instant.ofEpochMilli(expiry));
-        } catch (Exception e) {
-            tokenRepository.deleteByUserIdAndType(user.getId(), type);
-            log.warn("Could not send a {} email: {}", label, MailDiagnostics.reason(e));
+            job.get(MAIL_WAIT_SECONDS, TimeUnit.SECONDS);
+        } catch (TimeoutException e) {
+            log.info("The {} email is taking a while to send. It carries on in the background.", label);
+            job.whenComplete((done, error) -> {
+                if (error != null) {
+                    tokenRepository.deleteByUserIdAndType(userId, type);
+                    log.warn("Could not send a {} email: {}", label, MailDiagnostics.reason(error));
+                }
+            });
+        } catch (ExecutionException e) {
+            tokenRepository.deleteByUserIdAndType(userId, type);
+            Throwable cause = e.getCause() == null ? e : e.getCause();
+            log.warn("Could not send a {} email: {}", label, MailDiagnostics.reason(cause));
+            throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, MailDiagnostics.userMessage(cause));
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            tokenRepository.deleteByUserIdAndType(userId, type);
             throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, MailDiagnostics.userMessage(e));
         }
     }

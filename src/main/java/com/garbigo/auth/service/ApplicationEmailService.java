@@ -7,6 +7,7 @@ import com.garbigo.auth.util.EmailAssets;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
@@ -18,6 +19,7 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 @Service
 public class ApplicationEmailService {
@@ -28,6 +30,7 @@ public class ApplicationEmailService {
 
     private final JavaMailSender mailSender;
     private final SpringTemplateEngine templateEngine;
+    private final Executor mailExecutor;
 
     @Value("${app.url}")
     private String appUrl;
@@ -44,9 +47,11 @@ public class ApplicationEmailService {
     @Value("${collector-application.review-days:3}")
     private int reviewDays;
 
-    public ApplicationEmailService(JavaMailSender mailSender, SpringTemplateEngine templateEngine) {
+    public ApplicationEmailService(JavaMailSender mailSender, SpringTemplateEngine templateEngine,
+                                   @Qualifier("mailTaskExecutor") Executor mailExecutor) {
         this.mailSender = mailSender;
         this.templateEngine = templateEngine;
+        this.mailExecutor = mailExecutor;
     }
 
     public void sendStatusEmail(CollectorApplication app, ApplicationStatus status, String teamNote,
@@ -244,12 +249,24 @@ public class ApplicationEmailService {
         if (to == null || to.isBlank()) {
             return;
         }
+        // The page is built here, on the caller's thread, from the application as it is now. Only the slow part, talking
+        // to the mail server, goes to the mail pool, so a slow server never holds up the applicant or the reviewer.
+        final String html;
+        try {
+            html = templateEngine.process("emails/application-update", ctx);
+        } catch (Exception e) {
+            log.warn("APPLICATION EMAIL: could not build '{}' for {}: {}", subject, to, e.getMessage());
+            return;
+        }
+        mailExecutor.execute(() -> deliver(to, subject, html));
+    }
+
+    private void deliver(String to, String subject, String html) {
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
             helper.setTo(to);
             helper.setSubject("Garbigo - " + subject);
-            String html = templateEngine.process("emails/application-update", ctx);
             helper.setText(html, true);
             EmailAssets.attach(helper, html);
             mailSender.send(message);
