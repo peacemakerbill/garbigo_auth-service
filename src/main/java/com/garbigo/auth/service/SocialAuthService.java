@@ -242,28 +242,73 @@ public class SocialAuthService {
         }
     }
 
-    /** Browser flow: trades the one time code for a Facebook user access token. */
+    /**
+     * Browser flow: trades the one time code for a Facebook user access token.
+     *
+     * Facebook insists that the redirect address in this call is identical to the one in the sign in request, and it
+     * can treat "http://localhost:3000" and "http://localhost:3000/" as different. The address the app sent is tried
+     * first. When Facebook answers that the address does not match (subcode 36008), the same address with the trailing
+     * slash added or removed is tried once, which is what a person would otherwise have to find out by hand.
+     */
     private String exchangeFacebookCodeForToken(String code, String redirectUri) {
+        String other = redirectUri.endsWith("/") ? redirectUri.substring(0, redirectUri.length() - 1) : redirectUri + "/";
         try {
-            Map<String, Object> body = restClient.get()
-                    .uri("https://graph.facebook.com/v19.0/oauth/access_token"
-                                    + "?client_id={id}&client_secret={secret}&redirect_uri={redirect}&code={code}",
-                            facebookAppId.trim(), facebookAppSecret.trim(), redirectUri, code.trim())
-                    .retrieve()
-                    .body(JSON_OBJECT);
-            String token = body != null ? (String) body.get("access_token") : null;
-            if (token == null) {
-                log.warn("Facebook sign-in: the code exchange did not return an access token");
-                throw new CustomException("We couldn't sign you in with Facebook. Please try again.");
+            return requestFacebookToken(code, redirectUri);
+        } catch (org.springframework.web.client.RestClientResponseException first) {
+            if (!isFacebookRedirectMismatch(first)) {
+                throw facebookRefused(first, redirectUri);
             }
-            return token;
-        } catch (org.springframework.web.client.RestClientResponseException e) {
-            log.warn("Facebook sign-in: the code exchange was refused ({}). Check FACEBOOK_APP_ID, FACEBOOK_APP_SECRET "
-                    + "and that the redirect address is listed under Valid OAuth Redirect URIs. Facebook said: {}",
-                    e.getStatusCode().value(), e.getResponseBodyAsString());
-            throw new CustomException("Facebook did not accept that code. Start the Facebook sign in again and paste "
-                    + "the new code straight away.");
+            log.warn("Facebook sign-in: the redirect address {} did not match, trying {}", redirectUri, other);
+            try {
+                String token = requestFacebookToken(code, other);
+                log.warn("Facebook sign-in: it worked with {}. Add both {} and {} under Valid OAuth Redirect URIs.",
+                        other, redirectUri, other);
+                return token;
+            } catch (org.springframework.web.client.RestClientResponseException second) {
+                throw facebookRefused(second, redirectUri);
+            }
         }
+    }
+
+    private String requestFacebookToken(String code, String redirectUri) {
+        // The address is encoded by hand and passed as a finished URI, so Facebook receives exactly the characters it
+        // got in the sign in request. No version in the path: the app's own default version is used, the same one the
+        // sign in dialog uses, so an expired fixed version cannot make the two calls disagree.
+        java.net.URI uri = java.net.URI.create("https://graph.facebook.com/oauth/access_token"
+                + "?client_id=" + formEncode(facebookAppId.trim())
+                + "&client_secret=" + formEncode(facebookAppSecret.trim())
+                + "&redirect_uri=" + formEncode(redirectUri)
+                + "&code=" + formEncode(code.trim()));
+        Map<String, Object> body = restClient.get().uri(uri).retrieve().body(JSON_OBJECT);
+        String token = body != null ? (String) body.get("access_token") : null;
+        if (token == null) {
+            log.warn("Facebook sign-in: the code exchange did not return an access token");
+            throw new CustomException("We couldn't sign you in with Facebook. Please try again.");
+        }
+        return token;
+    }
+
+    private static String formEncode(String value) {
+        return java.net.URLEncoder.encode(value, java.nio.charset.StandardCharsets.UTF_8).replace("+", "%20");
+    }
+
+    private static boolean isFacebookRedirectMismatch(org.springframework.web.client.RestClientResponseException e) {
+        String text = e.getResponseBodyAsString();
+        return text != null && (text.contains("36008") || text.contains("redirect_uri"));
+    }
+
+    private CustomException facebookRefused(org.springframework.web.client.RestClientResponseException e, String redirectUri) {
+        String said = e.getResponseBodyAsString();
+        log.warn("Facebook sign-in: the code exchange was refused ({}) for the redirect address {}. Check "
+                + "FACEBOOK_APP_ID, FACEBOOK_APP_SECRET and that the address is listed under Valid OAuth Redirect URIs. "
+                + "Facebook said: {}", e.getStatusCode().value(), redirectUri, said);
+        if (isFacebookRedirectMismatch(e)) {
+            return new CustomException("Facebook did not accept the redirect address " + redirectUri + ". In your "
+                    + "Facebook app, open Facebook Login, Settings, and list both " + redirectUri + " and "
+                    + (redirectUri.endsWith("/") ? redirectUri.substring(0, redirectUri.length() - 1) : redirectUri + "/")
+                    + " under Valid OAuth Redirect URIs, then try again.");
+        }
+        return new CustomException("Facebook did not accept that sign in. Please start the Facebook sign in again.");
     }
 
     private SignInResult complete(SocialAccountLinker.Identity identity, ClientContext ctx) {
