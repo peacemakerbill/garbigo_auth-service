@@ -111,11 +111,9 @@ public class SocialAuthService {
             }
             String appAccessToken = facebookAppId.trim() + "|" + facebookAppSecret.trim();
 
-            Map<String, Object> response = restClient.get()
-                    .uri("https://graph.facebook.com/debug_token?input_token={token}&access_token={appToken}",
-                            userToken, appAccessToken)
-                    .retrieve()
-                    .body(JSON_OBJECT);
+            Map<String, Object> response = facebookGet("https://graph.facebook.com/debug_token"
+                    + "?input_token=" + formEncode(userToken)
+                    + "&access_token=" + formEncode(appAccessToken));
 
             @SuppressWarnings("unchecked")
             Map<String, Object> data = response != null ? (Map<String, Object>) response.get("data") : null;
@@ -130,11 +128,8 @@ public class SocialAuthService {
             }
 
             String userId = (String) data.get("user_id");
-            Map<String, Object> userInfo = restClient.get()
-                    .uri("https://graph.facebook.com/{userId}?fields=id,name,email&access_token={token}",
-                            userId, userToken)
-                    .retrieve()
-                    .body(JSON_OBJECT);
+            Map<String, Object> userInfo = facebookGet("https://graph.facebook.com/" + formEncode(userId)
+                    + "?fields=id,name,email&access_token=" + formEncode(userToken));
             if (userInfo == null) {
                 throw new CustomException("We couldn't retrieve your Facebook profile. Please try again.");
             }
@@ -279,13 +274,33 @@ public class SocialAuthService {
                 + "&client_secret=" + formEncode(facebookAppSecret.trim())
                 + "&redirect_uri=" + formEncode(redirectUri)
                 + "&code=" + formEncode(code.trim()));
-        Map<String, Object> body = restClient.get().uri(uri).retrieve().body(JSON_OBJECT);
+        Map<String, Object> body = facebookGet(uri);
         String token = body != null ? (String) body.get("access_token") : null;
         if (token == null) {
             log.warn("Facebook sign-in: the code exchange did not return an access token");
             throw new CustomException("We couldn't sign you in with Facebook. Please try again.");
         }
         return token;
+    }
+
+    private static final tools.jackson.databind.json.JsonMapper FACEBOOK_JSON =
+            tools.jackson.databind.json.JsonMapper.builder().build();
+
+    private Map<String, Object> facebookGet(String url) {
+        return facebookGet(java.net.URI.create(url));
+    }
+
+    /**
+     * Facebook labels its answers text/javascript when the address has no version in it, which the JSON reader of
+     * RestClient refuses. The answer is read as plain text and parsed here, whatever its content type says.
+     */
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> facebookGet(java.net.URI uri) {
+        String text = restClient.get().uri(uri).accept(MediaType.ALL).retrieve().body(String.class);
+        if (text == null || text.isBlank()) {
+            return null;
+        }
+        return FACEBOOK_JSON.readValue(text.trim(), Map.class);
     }
 
     private static String formEncode(String value) {
