@@ -2,9 +2,9 @@
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{emails/layout :: head(${subject})}"></head>
 <body style="margin:0; padding:0; background-color:#eef3ef;"
-      th:with="signInEvent=${event == 'NEW_SIGN_IN' or event == 'UNTRUSTED_SIGN_IN' or event == 'SUSPICIOUS_SIGN_IN'},
+      th:with="signInEvent=${event == 'SIGNED_IN' or event == 'NEW_SIGN_IN' or event == 'UNTRUSTED_SIGN_IN' or event == 'SUSPICIOUS_SIGN_IN'},
                adminEvent=${event == 'ADMIN_INVITATION' or event == 'ADMIN_ROLE_GRANTED' or event == 'ROLE_CHANGED'},
-               tone=${event == 'SUSPICIOUS_SIGN_IN' or event == 'ACCOUNT_LOCKED' or event == 'TOKEN_REPLAY'} ? 'danger' : (${event == 'NEW_SIGN_IN' or event == 'UNTRUSTED_SIGN_IN'} ? 'info' : (${event == 'ADMIN_INVITATION' or event == 'UNAUTHORIZED_REPORT_COMPLETED'} ? 'success' : 'warning')),
+               tone=${event == 'SUSPICIOUS_SIGN_IN' or event == 'ACCOUNT_LOCKED' or event == 'TOKEN_REPLAY'} ? 'danger' : (${event == 'SIGNED_IN' or event == 'NEW_SIGN_IN' or event == 'UNTRUSTED_SIGN_IN'} ? 'info' : (${event == 'ADMIN_INVITATION' or event == 'UNAUTHORIZED_REPORT_COMPLETED'} ? 'success' : 'warning')),
                heading=${#strings.replace(subject, 'Garbigo - ', '')}">
 <th:block th:replace="~{emails/layout :: preheader(${heading})}"></th:block>
 
@@ -38,6 +38,13 @@
                             </p>
 
                             <th:block th:switch="${event}">
+
+                                <th:block th:case="'SIGNED_IN'">
+                                    <p style="margin:0 0 16px 0; font-size:16px; line-height:1.65; color:#33423a;">
+                                        Your Garbigo account was just used to sign in. If this was you, you do not need to do
+                                        anything. If it was not, use the button below right away.
+                                    </p>
+                                </th:block>
 
                                 <th:block th:case="'NEW_SIGN_IN'">
                                     <p style="margin:0 0 16px 0; font-size:16px; line-height:1.65; color:#33423a;">
@@ -177,6 +184,9 @@
                                     <th:block th:replace="~{emails/layout :: detail('Device status', ${deviceStatus})}"></th:block>
                                     <th:block th:replace="~{emails/layout :: detail('IP address', ${ip})}"></th:block>
                                     <th:block th:replace="~{emails/layout :: detail('Approximate location', ${shownLocation})}"></th:block>
+                                    <th:block th:replace="~{emails/layout :: detail('Previous sign-in', ${previousSignIn})}"></th:block>
+                                    <th:block th:replace="~{emails/layout :: detail('Failed attempts since then', ${failedAttempts})}"></th:block>
+                                    <th:block th:replace="~{emails/layout :: detail('Devices signed in now', ${activeSessions})}"></th:block>
                                 </table>
                                 <p style="margin:0 0 20px 0; font-size:12px; line-height:1.6; color:#6b7a72;">
                                     The location is approximate and is worked out from the IP address. Device details come from

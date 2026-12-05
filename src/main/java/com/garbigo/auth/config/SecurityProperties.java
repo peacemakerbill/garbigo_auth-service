@@ -16,6 +16,9 @@ public class SecurityProperties {
     private boolean newDeviceAlerts = true;
     private boolean notifyUntrustedDevices = true;
     private boolean suspiciousLoginAlerts = true;
+
+    /** Email the owner after every successful sign-in, not only for a new, untrusted or unusual one. */
+    private boolean notifyEverySignIn = true;
     private int notificationCooldownMinutes = 60;
     private int suspiciousAlertCooldownMinutes = 15;
 

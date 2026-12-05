@@ -9,14 +9,16 @@ public final class SignInNoticePolicy {
         NONE,
         NEW_DEVICE,
         UNTRUSTED_DEVICE,
-        SUSPICIOUS
+        SUSPICIOUS,
+        EVERY_SIGN_IN
     }
 
     public record Settings(
             boolean loginEmailNotifications,
             boolean newDeviceAlerts,
             boolean notifyUntrustedDevices,
-            boolean suspiciousLoginAlerts) {
+            boolean suspiciousLoginAlerts,
+            boolean notifyEverySignIn) {
     }
 
     private SignInNoticePolicy() {
@@ -26,10 +28,24 @@ public final class SignInNoticePolicy {
                                 boolean recentlyNotifiedSameFingerprint, boolean recentSuspiciousAlert) {
 
         if (settings.suspiciousLoginAlerts() && risk != RiskLevel.LOW) {
-            return recentSuspiciousAlert ? Notice.NONE : Notice.SUSPICIOUS;
+            if (!recentSuspiciousAlert) {
+                return Notice.SUSPICIOUS;
+            }
+            if (!settings.notifyEverySignIn()) {
+                return Notice.NONE;
+            }
         }
 
-        if (!settings.loginEmailNotifications() || recentlyNotifiedSameFingerprint) {
+        if (!settings.loginEmailNotifications()) {
+            return Notice.NONE;
+        }
+
+        // Every sign-in is announced, on a trusted device too and with no waiting time between two on the same device.
+        if (settings.notifyEverySignIn()) {
+            return deviceStatus == DeviceStatus.NEW && settings.newDeviceAlerts() ? Notice.NEW_DEVICE : Notice.EVERY_SIGN_IN;
+        }
+
+        if (recentlyNotifiedSameFingerprint) {
             return Notice.NONE;
         }
 

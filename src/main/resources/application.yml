@@ -151,6 +151,7 @@ app:
     new-device-alerts: ${SECURITY_NEW_DEVICE_ALERTS:true}
     notify-untrusted-devices: ${SECURITY_NOTIFY_UNTRUSTED_DEVICES:true}
     suspicious-login-alerts: ${SECURITY_SUSPICIOUS_LOGIN_ALERTS:true}
+    notify-every-sign-in: ${SECURITY_NOTIFY_EVERY_SIGN_IN:true}
     notification-cooldown-minutes: ${SECURITY_NOTIFICATION_COOLDOWN_MINUTES:60}
     suspicious-alert-cooldown-minutes: ${SECURITY_SUSPICIOUS_ALERT_COOLDOWN_MINUTES:15}
 

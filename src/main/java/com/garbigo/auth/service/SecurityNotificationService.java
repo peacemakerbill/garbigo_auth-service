@@ -11,6 +11,7 @@ import com.garbigo.auth.model.User;
 import com.garbigo.auth.model.UserSession;
 import com.garbigo.auth.repository.SignInRecordRepository;
 import com.garbigo.auth.repository.UserRepository;
+import com.garbigo.auth.repository.UserSessionRepository;
 import com.garbigo.auth.security.SignInNoticePolicy;
 import com.garbigo.auth.security.SignInNoticePolicy.Notice;
 import com.garbigo.auth.security.SuspiciousSignInDetector;
@@ -42,6 +43,7 @@ public class SecurityNotificationService {
     private static final Logger log = LoggerFactory.getLogger(SecurityNotificationService.class);
 
     private final SignInRecordRepository signIns;
+    private final UserSessionRepository sessions;
     private final UserRepository users;
     private final MongoTemplate mongoTemplate;
     private final DeviceService deviceService;
@@ -51,12 +53,13 @@ public class SecurityNotificationService {
     private final SecurityAuditService audit;
     private final SecurityProperties properties;
 
-    public SecurityNotificationService(SignInRecordRepository signIns, UserRepository users,
+    public SecurityNotificationService(SignInRecordRepository signIns, UserSessionRepository sessions, UserRepository users,
                                        MongoTemplate mongoTemplate, DeviceService deviceService,
                                        GeoLocationService geoService, SecurityActionService actionService,
                                        SecurityEmailService emails, SecurityAuditService audit,
                                        SecurityProperties properties) {
         this.signIns = signIns;
+        this.sessions = sessions;
         this.users = users;
         this.mongoTemplate = mongoTemplate;
         this.deviceService = deviceService;
@@ -113,7 +116,8 @@ public class SecurityNotificationService {
 
         Notice notice = SignInNoticePolicy.decide(
                 new SignInNoticePolicy.Settings(properties.isLoginEmailNotifications(), properties.isNewDeviceAlerts(),
-                        properties.isNotifyUntrustedDevices(), properties.isSuspiciousLoginAlerts()),
+                        properties.isNotifyUntrustedDevices(), properties.isSuspiciousLoginAlerts(),
+                        properties.isNotifyEverySignIn()),
                 status, assessment.level(), recentlyNotified, recentSuspicious);
 
         signIns.save(record);
@@ -125,6 +129,7 @@ public class SecurityNotificationService {
         EmailEvent event = switch (notice) {
             case SUSPICIOUS -> EmailEvent.SUSPICIOUS_SIGN_IN;
             case NEW_DEVICE -> EmailEvent.NEW_SIGN_IN;
+            case EVERY_SIGN_IN -> EmailEvent.SIGNED_IN;
             default -> EmailEvent.UNTRUSTED_SIGN_IN;
         };
 
@@ -265,6 +270,7 @@ public class SecurityNotificationService {
             vars.put("signInMethod", methodLabel(record.getSignInMethod()));
             vars.put("deviceStatus", statusLabel(status));
             vars.put("reasons", assessment.reasons());
+            addHistory(vars, user, record);
 
             if (properties.isSessionRevocationEnabled()) {
                 vars.put("reportUrl", emails.reportUrl(actionService.issueReportToken(user, record)));
@@ -282,6 +288,29 @@ public class SecurityNotificationService {
             log.warn("Could not send a sign-in notice: {}", MailDiagnostics.reason(e));
             audit.recordWithIp(SecurityEventType.SIGN_IN_ALERT_FAILED, user.getId(), user.getId(), record.getIp(),
                     "event=" + event.name());
+        }
+    }
+
+    /** What the owner can compare this sign-in with: the one before it, failed tries since, and devices signed in now. */
+    private void addHistory(Map<String, Object> vars, User user, SignInRecord record) {
+        try {
+            SignInRecord previous = signIns.findTop10ByUserIdAndSuccessTrueOrderByOccurredAtDesc(user.getId()).stream()
+                    .filter(r -> !Objects.equals(r.getId(), record.getId()))
+                    .filter(r -> r.getOccurredAt() != null)
+                    .findFirst()
+                    .orElse(null);
+            if (previous != null) {
+                String place = previous.getLocationCity() != null && previous.getLocationCountry() != null
+                        ? previous.getLocationCity() + ", " + previous.getLocationCountry()
+                        : previous.getLocationCountry();
+                vars.put("previousSignIn", emails.formatTime(previous.getOccurredAt()) + (place == null ? "" : " - " + place));
+            }
+            Instant since = previous == null ? record.getOccurredAt().minus(Duration.ofDays(1)) : previous.getOccurredAt();
+            vars.put("failedAttempts", signIns.countByUserIdAndSuccessFalseAndOccurredAtAfter(user.getId(), since));
+            vars.put("activeSessions", sessions
+                    .findByUserIdAndRevokedAtIsNullAndExpiresAtAfterOrderByLastSeenAtDesc(user.getId(), Instant.now()).size());
+        } catch (Exception e) {
+            log.debug("Could not add sign-in history to the notice: {}", e.getClass().getSimpleName());
         }
     }
 

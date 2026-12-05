@@ -87,9 +87,11 @@ After each successful sign in the service checks, in the background, whether the
 | First time this browser or app is seen for the account | "New sign-in to your account" |
 | Known browser that is not marked trusted | "Sign-in to your account" (controlled by `SECURITY_NOTIFY_UNTRUSTED_DEVICES`) |
 | Looks unusual (see section 4) | "Unusual sign-in activity" |
-| Trusted device with no unusual signs | No email |
+| Trusted device with no unusual signs | No email, unless `SECURITY_NOTIFY_EVERY_SIGN_IN=true` (the default), which sends "You signed in to your account" |
 
-The email contains the time with its time zone, IP address, approximate location, device, operating system, browser, device type, sign in method, whether the device is new, recognised or trusted, a button to report it and the line "If you did not sign in, secure your account immediately by revoking this session and changing your password." Every email also has a plain text version. The email never contains a password, a token that gives access, or a password hash. The report link carries a single use token that only lets the owner start the report flow.
+With `SECURITY_NOTIFY_EVERY_SIGN_IN=true` every successful sign in is emailed, including from a trusted device and from the same device twice in a row (the cooldown below then applies only when the switch is off). A new device still gets "New sign-in" and unusual activity still gets its own email. Set it to `false` for the quieter behaviour in the table.
+
+The email contains the time with its time zone, IP address, approximate location, device, operating system, browser, device type, sign in method, whether the device is new, recognised or trusted, the previous sign in, the failed attempts since it, how many devices are signed in now, a button to report it and the line "If you did not sign in, secure your account immediately by revoking this session and changing your password." Every email also has a plain text version. The email never contains a password, a token that gives access, or a password hash. The report link carries a single use token that only lets the owner start the report flow.
 
 Duplicates are prevented three ways: a sign in record that already produced an alert is never processed again, the same address and device combination is not emailed twice inside `SECURITY_NOTIFICATION_COOLDOWN_MINUTES` (default 60), and unusual-activity alerts for one account are spaced by `SECURITY_SUSPICIOUS_ALERT_COOLDOWN_MINUTES` (default 15).
 
@@ -102,6 +104,7 @@ SECURITY_LOGIN_EMAIL_NOTIFICATIONS=true     # master switch for sign in emails
 SECURITY_NEW_DEVICE_ALERTS=true
 SECURITY_NOTIFY_UNTRUSTED_DEVICES=true
 SECURITY_SUSPICIOUS_LOGIN_ALERTS=true
+SECURITY_NOTIFY_EVERY_SIGN_IN=true         # email after every sign in, not only new or unusual ones
 SECURITY_DISPLAY_TIME_ZONE=Africa/Nairobi   # zone shown in emails
 ```
 
@@ -175,7 +178,7 @@ Administrator provisioning:
 Sign in alerts:
 
 1. Sign in from Postman. You get the token plus a `Set-Cookie: gb_device=...` and an `X-Device-Token` header. A "New sign-in" email arrives with an IP address and device label.
-2. Sign in again within the hour, sending that cookie or header. No email arrives, because the same address and device label was already notified inside the cooldown.
+2. Sign in again, sending that cookie or header. With the default `SECURITY_NOTIFY_EVERY_SIGN_IN=true` a "You signed in to your account" email arrives each time. With it set to `false`, no email arrives inside the hour, because the same address and device label was already notified inside the cooldown.
 3. Set `SECURITY_NOTIFICATION_COOLDOWN_MINUTES=1`, restart, wait a minute and sign in again with the cookie. You get the "Sign-in to your account" notice (known device that is not trusted). Sign in without the cookie and you get "New sign-in" again. Call `POST /security/devices/{id}/trust` with your password, sign in with the cookie once more, and no email arrives.
 4. Send five wrong passwords for the same email within 15 minutes. The next attempt, even with the correct password, answers `429` with `Retry-After`, and you receive the "too many failed attempts" email. After the lockout ends, a successful sign in from a new device triggers the "unusual activity" email.
 5. Open the "report" link from an alert email, call `inspect`, then `report-unauthorized`. Call the same link again and see the generic invalid message. Use the old token on `GET /users/profile` and see `401 You have been signed out. Please sign in again.`

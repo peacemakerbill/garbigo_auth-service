@@ -22,6 +22,7 @@ import java.util.Map;
 public class SecurityEmailService {
 
     public enum EmailEvent {
+        SIGNED_IN,
         NEW_SIGN_IN,
         UNTRUSTED_SIGN_IN,
         SUSPICIOUS_SIGN_IN,
@@ -42,6 +43,7 @@ public class SecurityEmailService {
     private static final Map<EmailEvent, String> SUBJECTS = new EnumMap<>(EmailEvent.class);
 
     static {
+        SUBJECTS.put(EmailEvent.SIGNED_IN, "Garbigo - You signed in to your account");
         SUBJECTS.put(EmailEvent.NEW_SIGN_IN, "Garbigo - New sign-in to your account");
         SUBJECTS.put(EmailEvent.UNTRUSTED_SIGN_IN, "Garbigo - Sign-in to your account");
         SUBJECTS.put(EmailEvent.SUSPICIOUS_SIGN_IN, "Garbigo - Unusual sign-in activity on your account");
