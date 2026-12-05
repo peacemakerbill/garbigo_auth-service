@@ -18,7 +18,7 @@ import java.util.Optional;
  */
 @Configuration
 @EnableMongoAuditing(dateTimeProviderRef = "auditingDateTimeProvider")
-@EnableMongoRepositories(basePackages = "com.garbigo.auth.repository")
+@EnableMongoRepositories(basePackages = {"com.garbigo.auth.repository", "com.garbigo.auth.settings"})
 public class MongoConfig {
 
     /**
