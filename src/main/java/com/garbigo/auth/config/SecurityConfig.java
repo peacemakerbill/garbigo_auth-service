@@ -102,6 +102,8 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.GET, "/users/profile").authenticated()
                 .requestMatchers(HttpMethod.PUT, "/users/profile").authenticated()           // JSON Profile Update
                 .requestMatchers(HttpMethod.PUT, "/users/profile/picture").authenticated() // Profile Picture Upload
+                .requestMatchers(HttpMethod.PUT, "/users/profile/cover-photo").authenticated()    // Cover Photo Upload
+                .requestMatchers(HttpMethod.DELETE, "/users/profile/cover-photo").authenticated() // Cover Photo Remove
 
                 // Live Location
                 .requestMatchers("/users/live-location/**").authenticated()
