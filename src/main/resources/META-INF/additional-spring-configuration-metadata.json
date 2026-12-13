@@ -222,6 +222,30 @@
       "type": "java.lang.Integer",
       "description": "How many accounts may use the same identity document number.",
       "defaultValue": 1
+    },
+    {
+      "name": "gateway.services.collection-url",
+      "type": "java.lang.String",
+      "description": "Address of the collection service. The admin settings gateway (/admin/services) forwards an administrator's settings requests there. Change it when that service is not on its usual port. Set with COLLECTION_SERVICE_URL.",
+      "defaultValue": "http://localhost:8081"
+    },
+    {
+      "name": "gateway.services.messenger-url",
+      "type": "java.lang.String",
+      "description": "Address of the messenger service. The admin settings gateway (/admin/services) forwards an administrator's settings requests there. Change it when that service is not on its usual port. Set with MESSENGER_SERVICE_URL.",
+      "defaultValue": "http://localhost:8082"
+    },
+    {
+      "name": "gateway.services.wallet-url",
+      "type": "java.lang.String",
+      "description": "Address of the wallet service. The admin settings gateway (/admin/services) forwards an administrator's settings requests there. Change it when that service is not on its usual port. Set with WALLET_SERVICE_URL.",
+      "defaultValue": "http://localhost:8084"
+    },
+    {
+      "name": "gateway.services.c2b-url",
+      "type": "java.lang.String",
+      "description": "Address of the M-Pesa C2B Hakikisha service. The admin settings gateway (/admin/services) forwards an administrator's settings requests there. Change it when that service is not on its usual port. Set with C2B_SERVICE_URL.",
+      "defaultValue": "http://localhost:8090"
     }
   ]
 }

@@ -35,3 +35,7 @@ build/
 
 ### VS Code ###
 .vscode/
+
+# Deploy kit: real settings stay out of Git
+deploy/env/*.env
+!deploy/env/*.env.example

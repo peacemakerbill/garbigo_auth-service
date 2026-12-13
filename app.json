@@ -1,0 +1,55 @@
+{
+  "name": "garbigo-auth-service",
+  "description": "Accounts, sign in, roles, collector applications with ID checks, device and session security, and the gateway to the other services. Heroku keeps no files between restarts, so uploaded files do not last there; use Coolify, Render, Fly.io or a server for those.",
+  "repository": "https://github.com/peacemakerbill/garbigo_auth-service",
+  "stack": "container",
+  "formation": {
+    "web": {
+      "quantity": 1,
+      "size": "basic"
+    }
+  },
+  "env": {
+    "MONGODB_URI": {
+      "description": "MongoDB connection string, for example from MongoDB Atlas. Use a database of its own."
+    },
+    "REDIS_HOST": {
+      "description": "Redis host. If your Redis gives one address with the password in it (Heroku, Fly.io), set SPRING_DATA_REDIS_URL to that instead."
+    },
+    "RABBITMQ_HOST": {
+      "description": "RabbitMQ host (CloudAMQP has a free plan)."
+    },
+    "RABBITMQ_PASSWORD": {
+      "description": "RabbitMQ password."
+    },
+    "JWT_SECRET": {
+      "description": "The same value in every Garbigo service, or tokens from the auth service are refused. openssl rand -base64 32"
+    },
+    "INTERNAL_API_KEY": {
+      "description": "The shared key for calls between services: the same value in every service that uses it."
+    },
+    "APP_URL": {
+      "description": "Address of the web or mobile app landing page, used in email links and for CORS."
+    },
+    "PUBLIC_BASE_URL": {
+      "description": "The public address of this service. Links to uploaded pictures and documents are built from it."
+    },
+    "MAIL_USERNAME": {
+      "description": "The Gmail address that sends mail."
+    },
+    "MAIL_PASSWORD": {
+      "description": "A 16 character Gmail App Password."
+    },
+    "ADMIN_1_EMAIL": {
+      "description": "Email of the first administrator account that auth creates when it starts (see ADMIN_SEED_ENABLED)."
+    },
+    "ADMIN_1_PASSWORD": {
+      "description": "Password of the first administrator, at least ADMIN_SEED_MIN_PASSWORD_LENGTH characters. Change it after the first sign in."
+    },
+    "STORAGE_ROOT": {
+      "description": "Where files are kept inside the container.",
+      "value": "/data/garbigo-auth",
+      "required": false
+    }
+  }
+}
