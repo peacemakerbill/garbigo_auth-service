@@ -246,6 +246,24 @@
       "type": "java.lang.String",
       "description": "Address of the M-Pesa C2B Hakikisha service. The admin settings gateway (/admin/services) forwards an administrator's settings requests there. Change it when that service is not on its usual port. Set with C2B_SERVICE_URL.",
       "defaultValue": "http://localhost:8090"
+    },
+    {
+      "name": "app.support-email",
+      "type": "java.lang.String",
+      "defaultValue": "support@garbigo.com",
+      "description": "Support address shown in the footer of the emails this service sends."
+    },
+    {
+      "name": "app.username-backfill.enabled",
+      "type": "java.lang.Boolean",
+      "defaultValue": true,
+      "description": "Whether auth-service runs the background job that gives accounts without a username one."
+    },
+    {
+      "name": "app.username-backfill.interval-minutes",
+      "type": "java.lang.Long",
+      "defaultValue": 10,
+      "description": "Minutes between runs of the username backfill job."
     }
   ]
 }
