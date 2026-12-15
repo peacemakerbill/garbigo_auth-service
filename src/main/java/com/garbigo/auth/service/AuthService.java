@@ -437,12 +437,29 @@ public class AuthService {
 	}
 
 	public String uploadProfilePicture(org.springframework.web.multipart.MultipartFile file) throws IOException {
+		return uploadPicture(file, "profile-pictures");
+	}
+
+	public String uploadCoverPhoto(org.springframework.web.multipart.MultipartFile file) throws IOException {
+		return uploadPicture(file, "cover-photos");
+	}
+
+	/** Saves a picture on Cloudinary in its own folder, garbigo/auth/GROUP, so the Media Library stays tidy. */
+	@SuppressWarnings({"rawtypes", "unchecked"})
+	private String uploadPicture(org.springframework.web.multipart.MultipartFile file, String group) throws IOException {
+		String folder = "garbigo/auth/" + group;
+		String id = folder + "/" + java.util.UUID.randomUUID();
 		try {
-			@SuppressWarnings("rawtypes")
-			Map uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.emptyMap());
+			Map uploadResult;
+			try {
+				// asset_folder shows the folder in accounts that use dynamic folders. The id already carries it for the others.
+				uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap("public_id", id, "asset_folder", folder));
+			} catch (Exception refused) {
+				uploadResult = cloudinary.uploader().upload(file.getBytes(), ObjectUtils.asMap("public_id", id));
+			}
 			return (String) uploadResult.get("url");
 		} catch (Exception e) {
-			LogSupport.failure(log, "Profile picture upload failed", e);
+			log.error("Picture upload failed", e);
 			throw new IOException("We couldn't upload your profile picture. Please try again.");
 		}
 	}

@@ -125,7 +125,7 @@ public class UserService {
             if (profilePictures.available()) {
                 profilePictures.storeCover(user, file);
             } else {
-                user.setCoverPhotoUrl(authService.uploadProfilePicture(file));
+                user.setCoverPhotoUrl(authService.uploadCoverPhoto(file));
             }
         } catch (CustomException e) {
             throw e;
