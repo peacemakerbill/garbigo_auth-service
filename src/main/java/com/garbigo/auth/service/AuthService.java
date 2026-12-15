@@ -445,7 +445,7 @@ public class AuthService {
 	}
 
 	/** Saves a picture on Cloudinary in its own folder, garbigo/auth/GROUP, so the Media Library stays tidy. */
-	@SuppressWarnings({"rawtypes", "unchecked"})
+	@SuppressWarnings("rawtypes")
 	private String uploadPicture(org.springframework.web.multipart.MultipartFile file, String group) throws IOException {
 		String folder = "garbigo/auth/" + group;
 		String id = folder + "/" + java.util.UUID.randomUUID();
